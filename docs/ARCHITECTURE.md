@@ -28,3 +28,13 @@ synchronization. In demo mode every signal is synthetic.
 
 Hardware, native writer, optional TCP and policy execution are explicit
 integrations. Models and upstream learning code are not bundled.
+
+
+## Static public replay
+
+Pages uses the **same frontend files** copied at build time. An optional
+`WorkbenchTransport` supplies JSON data, native H.264 video replay and browser-local
+annotation storage. Local operation uses the original HTTP API when no transport
+is present. The browser video clock drives the shared timeline and curves.
+A single sanitized real run is public; hardware calls and native data export are disabled.
+See [PUBLIC_REPLAY.md](PUBLIC_REPLAY.md).

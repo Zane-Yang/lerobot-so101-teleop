@@ -2,11 +2,18 @@
 
 **A local workspace for teleoperation, dataset curation and observable policy deployment.**
 
-[中文](README.zh-CN.md) · [Interactive presentation](showcase/) · [Quickstart](docs/QUICKSTART.md) · [Integration status](docs/INTEGRATION.md)
+[中文](README.zh-CN.md) · [Real rollout replay](https://zane-yang.github.io/lerobot-so101-teleop/) · [Quickstart](docs/QUICKSTART.md) · [Integration status](docs/INTEGRATION.md)
 
-![SO101 VLA Studio](showcase/assets/studio-live.png)
+[![SmolVLA real robot: continuous 0–11 second excerpt at original speed](media/duck-rollout.gif)](https://zane-yang.github.io/lerobot-so101-teleop/)
 
-*Fresh UI demonstration with synthetic data. No physical arm, camera or policy is connected.*
+*Real SmolVLA rollout, continuous 0–11 s at original speed; grasping is already underway
+at the start, with visible release onto the mat around 9 s. The full 40.23 s record
+includes repeated motions and human adjustment around 28 s; the process eventually
+exited abnormally. This case is not an overall success-rate claim.*
+
+[Interactive workbench replay](https://zane-yang.github.io/lerobot-so101-teleop/) ·
+[Full global video](showcase/recordings/rollout_20261128_133107_214ae2/global.mp4) ·
+[Full wrist video](showcase/recordings/rollout_20261128_133107_214ae2/wrist.mp4)
 
 Observe two cameras, collect episodes, inspect and annotate demonstrations, and compare
 selected policy targets, sent commands and observed joint feedback in one browser workspace.
@@ -15,13 +22,13 @@ and engineering integrations. ACT, SmolVLA and RTC foundations come from upstrea
 
 ## Explore
 
-- **On GitHub:** browse screenshots and the previously published robot clip below.
-- **Browser-only:** download and open `showcase/index.html`. Try the timeline, joint
-  buttons, annotation marker and signal comparison using synthetic browser data.
-- **Local Studio:** run the Python app with a small generated demo fixture. No arm,
-  GPU, model weights, npm or cloud service is needed for this mode.
-- **Online presentation:** enable GitHub Pages with the included manual workflow;
-  see [publishing instructions](docs/PUBLISHING.md).
+- **README GIF:** a continuous real excerpt, 400×300 at 10 FPS; the full MP4s retain 30 FPS.
+- **Online workbench:** the same HTML/CSS/JS as the local app, with a static recording transport. Dual-camera replay, playback speed, frame steps, timeline and action curves work together.
+- **Online review:** edit tasks, outcomes, trim ranges, intervals, events and boxes. Save annotations in your browser and download JSON; the published sample stays unchanged.
+- **Local execution:** device control, capture, model inference and native training-data export require the Python/LeRobot backend and are explicitly disabled online.
+
+No model weights are required for replay. Only the selected run's videos, numeric
+signals and sanitized metadata are public. See [public replay details](docs/PUBLIC_REPLAY.md).
 
 ## Three connected workspaces
 
@@ -35,7 +42,7 @@ and engineering integrations. ACT, SmolVLA and RTC foundations come from upstrea
 | --- | --- |
 | ![Review](showcase/assets/studio-review.png) | ![Policy signals](showcase/assets/studio-inference.png) |
 
-*These screenshots use synthetic fixtures, not measured robot performance.*
+*Review and inference screenshots use the same real public record; they are not a success-rate benchmark.*
 
 ## Local demonstration
 
@@ -68,8 +75,9 @@ claim a complete clean-machine hardware/training installer or universal upstream
 - `extensions/teleoperators/`: keyboard/gamepad CLI integration snapshots.
 - `extensions/rollout/trace.py`: physical-unit selected/sent/observed signal tracing.
 
-No private recordings, checkpoints, training curves, experiment results or run logs
-are included. Speech and synthetic-scene research are deferred to later branches.
+Only the explicitly authorized rollout above is included. No training datasets,
+checkpoints, training curves, other experimental records or run logs are bundled.
+Speech and synthetic-scene research are deferred to later branches.
 
 ## An early real-robot milestone
 
@@ -83,14 +91,14 @@ multitask language understanding.
 
 ```text
 vla_workbench/      local web frontend and backend
-showcase/          browser-only presentation and curated UI assets
+showcase/          static replay transport, one public run and screenshots
 configs/           public device example and training guidance
 extensions/        explicit LeRobot integration snapshots
 tools/             demo fixture, data audit and command preview
 scripts/           launch entry
 docs/              quickstart, architecture, integration and publishing
 tests/             hardware-free release checks
-media/             previously published early robot video
+media/             looping README GIF and early published video
 ```
 
 ## Scope and attribution

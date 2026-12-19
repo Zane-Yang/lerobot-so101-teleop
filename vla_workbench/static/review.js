@@ -73,16 +73,16 @@ function renderTracks(){
   }
 }
 function regionOverlay(i){
-  const image=$('replayImage'+i),parent=image.parentElement;let svg=$('regionOverlay'+i);
+  const image=window.WorkbenchTransport?.replayElement(i)||$('replayImage'+i),parent=image.parentElement;let svg=$('regionOverlay'+i);
   if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='regionOverlay'+i;svg.classList.add('region-overlay');svg.setAttribute('viewBox','0 0 1000 1000');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-label','图像目标框标注层');parent.append(svg);installRegionDrawing(svg,i);}
-  const pw=parent.clientWidth,ph=parent.clientHeight,ratio=(image.naturalWidth||640)/(image.naturalHeight||480);let w=pw,h=w/ratio;if(h>ph){h=ph;w=h*ratio;}Object.assign(svg.style,{left:(pw-w)/2+'px',top:(ph-h)/2+'px',width:w+'px',height:h+'px'});return svg;
+  const pw=parent.clientWidth,ph=parent.clientHeight,ratio=(image.videoWidth||image.naturalWidth||640)/(image.videoHeight||image.naturalHeight||480);let w=pw,h=w/ratio;if(h>ph){h=ph;w=h*ratio;}Object.assign(svg.style,{left:(pw-w)/2+'px',top:(ph-h)/2+'px',width:w+'px',height:h+'px'});return svg;
 }
 function renderRegions(){
   const list=$('regionList');if(!list)return;list.replaceChildren();
   for(const item of R.regions){const row=document.createElement('div');row.className='annotation-item';const info=document.createElement('span');info.textContent=`${item.label} · ${shortName(item.camera)} · 帧 ${item.frame}`;row.append(info,reviewButton('定位',()=>{pause();$('replayCamera0').value=item.camera;S.lastImageStamp='';setFrame(item.frame);}),reviewButton('删除',()=>reviewMutate(()=>R.regions.splice(R.regions.indexOf(item),1)),'text-button danger-text'));list.append(row);}
   reviewEmpty(list,'还没有目标框。目标框使用图像内归一化坐标保存。');
   for(let i=0;i<2;i++){
-    const image=$('replayImage'+i),svg=regionOverlay(i),camera=$('replayCamera'+i).value;svg.replaceChildren();const ready=!image.hidden&&image.dataset.frame===String(S.frame)&&image.dataset.camera===camera;
+    const image=window.WorkbenchTransport?.replayElement(i)||$('replayImage'+i),svg=regionOverlay(i),camera=$('replayCamera'+i).value;svg.replaceChildren();const ready=!image.hidden&&image.dataset.frame===String(S.frame)&&image.dataset.camera===camera;
     svg.hidden=!ready;svg.classList.toggle('drawing',ready&&R.tab==='spatial'&&$('drawRegionToggle').checked&&!S.playing);
     for(const item of R.regions.filter(r=>r.frame===S.frame&&r.camera===camera)){
       const rect=document.createElementNS(svg.namespaceURI,'rect');const [x,y,w,h]=item.bbox;for(const [k,v] of Object.entries({x:x*1000,y:y*1000,width:w*1000,height:h*1000}))rect.setAttribute(k,v);rect.classList.add('region-box');svg.append(rect);

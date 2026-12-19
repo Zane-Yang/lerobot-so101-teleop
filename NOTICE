@@ -5,4 +5,4 @@ Built on Hugging Face LeRobot (Apache-2.0). Upstream authors retain their copyri
 Extensions contain upstream interfaces plus local integration changes; original headers are retained.
 ACT, SmolVLA and RTC algorithm foundations are upstream work, not new model inventions here.
 The early candy demo in media/demo.mp4 was already published in this repository.
-Generated browser samples are explicitly synthetic; no private training data or weights are bundled.
+Generated browser samples are explicitly synthetic; one explicitly authorized real rollout is also published, without training data or weights.

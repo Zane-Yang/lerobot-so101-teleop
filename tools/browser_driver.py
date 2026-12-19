@@ -66,7 +66,7 @@ class Firefox:
 
     def execute(self, script):
         result = self.command('WebDriver:ExecuteScript', {'script': script, 'args': [],
-            'newSandbox': True, 'sandbox': 'default', 'filename': 'lab_ui_check', 'line': 1})
+            'newSandbox': False, 'sandbox': None, 'filename': 'lab_ui_check', 'line': 1})
         return result.get('value') if isinstance(result, dict) and 'value' in result else result
 
     def wait(self, script, timeout=25):

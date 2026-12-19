@@ -2,11 +2,17 @@
 
 **面向 SO101 的本地可视化工作台：连接示范采集、数据审核与策略部署。**
 
-[English](README.md) · [交互展示页](showcase/) · [快速开始](docs/QUICKSTART.md) · [功能与集成边界](docs/INTEGRATION.md)
+[English](README.md) · [在线真实回放](https://zane-yang.github.io/lerobot-so101-teleop/) · [快速开始](docs/QUICKSTART.md) · [功能与集成边界](docs/INTEGRATION.md)
 
-![SO101 采集工作台](showcase/assets/studio-live.png)
+[![SmolVLA 真机取出鸭子，连续 0–11 秒，原速](media/duck-rollout.gif)](https://zane-yang.github.io/lerobot-so101-teleop/)
 
-*界面使用合成演示数据，未连接真实机械臂、相机或策略模型。*
+*真实 SmolVLA 推理录像，连续 0–11 秒、原速循环；开头已在抓取阶段，约 9 秒释放到垫子。
+完整记录约 40.23 秒，后续有重复动作、约 28 秒有人手调整，进程最终异常退出。
+这是一条公开案例，不代表总体成功率。点击动图进入双视角与动作曲线回放。*
+
+[在线工作台回放](https://zane-yang.github.io/lerobot-so101-teleop/) ·
+[完整全局视频](showcase/recordings/rollout_20261128_133107_214ae2/global.mp4) ·
+[完整腕部视频](showcase/recordings/rollout_20261128_133107_214ae2/wrist.mp4)
 
 从双相机观察、主臂遥操作和 episode 录制，到逐帧审核、时序标注，再到推理时的
 策略目标、实际发送目标与观测反馈对比，把机器人学习中分散的操作放进同一个界面。
@@ -15,12 +21,13 @@ ACT、SmolVLA、RTC 的算法基础来自上游。
 
 ## 先看效果，再运行
 
-- **浏览 GitHub：** 查看工作台截图和下面早期已公开的真机视频。
-- **浏览器交互：** 下载后打开 `showcase/index.html`，体验播放、时间轴、关节按钮、标记和曲线对比。
-- **本地工作台：** 用 Python 启动真实网页服务，自动生成小样例，体验审核与标注。
-- **在线展示：** 已提供 GitHub Pages 手动发布工作流，启用步骤见[发布说明](docs/PUBLISHING.md)。
+- **README 动图：** 真实记录的连续片段，400×300、10 FPS，完整 MP4 保留 30 FPS。
+- **在线工作台：** 使用与本地相同的 HTML/CSS/JS，直接加载这条真实推理记录；支持双相机、播放/倍速/逐帧、时间轴与动作曲线联动。
+- **在线数据审核：** 可编辑任务、结果、裁剪范围、区间、事件和目标框，保存到自己的浏览器并下载标注 JSON。不会修改公开原样例。
+- **本地服务：** 真机控制、采集、模型推理和训练数据导出需要本地 Python/LeRobot 环境，在线版明确禁用。
 
-浏览器数据和本地演示样例均由程序生成，不代表真实任务成功率。
+不需要模型权重即可回放。公开样例仅包含用户指定的一条记录的视频、数值信号和必要元信息，未包含其他实验记录。
+在线运行及功能差异见 [PUBLIC_REPLAY.md](docs/PUBLIC_REPLAY.md)。
 
 ## 三个工作区
 
@@ -34,7 +41,7 @@ ACT、SmolVLA、RTC 的算法基础来自上游。
 | --- | --- |
 | ![数据审核](showcase/assets/studio-review.png) | ![推理曲线对比](showcase/assets/studio-inference.png) |
 
-*截图为合成样例，不能作为真实机器人性能证据。*
+*审核与推理截图使用上方同一条真实记录；截图不代表总体任务成功率。*
 
 ## 启动本地演示
 
@@ -65,7 +72,7 @@ bash scripts/start_studio.sh
 - `extensions/teleoperators/`：键盘、手柄 CLI 遥操作集成源码快照。
 - `extensions/rollout/trace.py`：记录物理单位下的目标、发送指令和反馈，辅助网页分析。
 
-本次不包含个人数据集、权重、训练曲线、实验结果及运行日志。
+本次仅公开上述获授权的推理样例；不包含训练数据集、权重、训练曲线、其他实验结果及运行日志。
 Speech 与合成场景研究暂不发布，后续使用独立分支维护。
 
 ## 早期真实机械臂演示
@@ -79,14 +86,14 @@ Speech 与合成场景研究暂不发布，后续使用独立分支维护。
 
 ```text
 vla_workbench/      网页前后端、设备、采集、审核与推理管理
-showcase/          离线交互展示与精选界面截图
+showcase/          静态回放适配器、公开单条记录与界面截图
 configs/           公共配置与训练说明
 extensions/        LeRobot 遥操作与追踪集成快照
 tools/             样例生成、数据检查、训练命令预览
 scripts/           启动入口
 docs/              快速开始、架构、集成边界与发布步骤
 tests/             无硬件发布检查
-media/             早期已公开真机视频
+media/             README 循环动图及早期已公开视频
 ```
 
 ## 功能边界

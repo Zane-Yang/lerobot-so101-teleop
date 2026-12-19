@@ -54,6 +54,7 @@ function renderInferenceRunner(){
   $('inferenceRunBadge').className='badge '+(I.run?.status==='failed'?'red':active?'green':'');
   if(I.run?.root)text('inferenceRunStatus',`${labels[I.run.status]||I.run.status} · 结果目录：${I.run.root}${I.run.status==='starting'?' · 正在加载模型或连接设备，尚未收到首帧。':''}`);
   if(I.run?.log_tail)text('inferenceRunLog',I.run.log_tail);
+  window.WorkbenchTransport?.decorate();
 }
 async function refreshInferenceModels(){
   const values=await api('/api/inference/models');I.models=Array.isArray(values)?values:[];

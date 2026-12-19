@@ -29,3 +29,5 @@ backups/
 .backup_*/
 synthetic_data_lab/
 speech_smolvla/
+
+.site/

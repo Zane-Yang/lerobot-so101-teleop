@@ -33,3 +33,15 @@ native LeRobot writer. The export planner can be explored without that writer.
 Your configuration is never silently overwritten. Restart after backend/config
 changes and use Ctrl+Shift+R for frontend changes. Camera keys are `global` and
 `wrist`; swapping screen cards does not rename dataset fields.
+
+## 在线真实样例的本地预览
+
+这一入口与上面的合成演示不同：它回放仓库内唯一公开的真实推理记录，无需模型权重。
+
+```bash
+python tools/build_showcase.py
+python -m http.server 8879 --bind 127.0.0.1 --directory .site
+```
+
+打开 http://127.0.0.1:8879 ，默认进入推理回放。标注只存当前浏览器，可以下载 JSON。
+来源说明及在线／本地差异见 [PUBLIC_REPLAY.md](PUBLIC_REPLAY.md)。

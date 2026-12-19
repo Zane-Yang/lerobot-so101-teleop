@@ -17,6 +17,7 @@ const modelView=new RobotLineView($('modelCanvas'));
 $('resetModelViewBtn').onclick=()=>modelView.reset();
 function toast(message, error=false) { const el=$('toast'); el.textContent=message; el.classList.toggle('error',error); el.hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.hidden=true,error?7500:4000); }
 async function api(path, body) {
+  if(window.WorkbenchTransport)return window.WorkbenchTransport.api(path,body);
   const options = body===undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json','X-Workbench-Token':S.token},body:JSON.stringify(body)};
   const response=await fetch(path,options); const result=await response.json();
   if(!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
@@ -33,7 +34,7 @@ async function halt(reason='已手动暂停控制；重新启用后可继续操�
   stopLocal();S.controlLease=null;S.localStopReason=reason;
   renderState(await api('/api/stop',{}));
 }
-function pause(){S.playing=false;text('playBtn','▶');if(S.episode)annotationFrameReady();}
+function pause(){window.WorkbenchTransport?.pause();S.playing=false;text('playBtn','▶');if(S.episode)annotationFrameReady();}
 
 async function changePage(page){
   if(page===S.page) return;
@@ -227,6 +228,7 @@ function renderState(state){
   const sustained=(ownControl()?lag:[]).filter(item=>history.length>=5&&history.every(row=>Math.abs((row.commanded||row.q)[item.i]-row.q[item.i])>=3));
   text('trackingStatus',sustained.length?'跟踪偏差较大：'+sustained.map(item=>`${jointTitles[item.i]} ${item.value.toFixed(1)}°`).join(' / ')+'。请暂停并检查负载、供电、机械干涉及舵机设置；网页速度档不改变扭矩。':ownControl()?`已发送目标与实测最大偏差 ${Math.max(...error.slice(0,5)).toFixed(1)}° · 关节图虚线可对照目标`:'启控后显示目标跟踪情况；速度上限不等于舵机实际速度或扭矩。');
   $('trackingStatus').classList.toggle('warning',Boolean(sustained.length));
+  window.WorkbenchTransport?.decorate();
 }
 function renderCameraState(state){
   S.cameraOn=Boolean(state.cameras_active);text('cameraBtn',S.cameraOn?'关闭真实相机 ':'打开真实相机 ');
@@ -361,6 +363,7 @@ function markDirty(){S.dirty=true;text('annotationSaveStatus','有未保存修�
 function setFrame(value){if(!S.episode)return;S.frame=Math.max(0,Math.min(S.episode.length-1,Math.round(value)));$('timelineSlider').value=S.frame;text('currentFrame',String(S.frame).padStart(4,'0'));text('frameSeconds',(S.frame/S.episode.fps).toFixed(2)+' s');annotationFrameReady();renderTracks();renderRegions();drawReplayChart();if(S.page==='inference')renderInference();}
 function annotationFrameReady(){const ready=!S.playing&&S.renderedFrame===S.frame;for(const id of ['setInBtn','setOutBtn','addMarkerBtn'])$(id).disabled=!ready;}
 async function replayImages(){
+  if(window.WorkbenchTransport)return window.WorkbenchTransport.replayImages();
   if(S.page==='live'||!S.episode||S.replayImageBusy)return;const stamp=`${S.replayVersion}:${S.dataset.id}:${S.episode.id}:${S.frame}:${$('replayCamera0').value}:${$('replayCamera1').value}`;
   if(S.lastImageStamp===stamp)return;S.lastImageStamp=stamp;S.replayImageBusy=true;
   const requestVersion=S.replayVersion,frame=S.frame,dataset=S.dataset.id,episode=S.episode.id;
@@ -370,8 +373,8 @@ async function replayImages(){
   }));annotationFrameReady();}finally{S.replayImageBusy=false;if(requestVersion!==S.replayVersion)S.lastImageStamp='';}
 }
 let playStart=0,playBase=0;
-function togglePlay(){if(!S.episode)return;if(S.playing){pause();return;}if(S.frame>=S.episode.length-1)setFrame(0);S.playing=true;playStart=performance.now();playBase=S.frame;annotationFrameReady();text('playBtn','Ⅱ');}
-function animation(now){if(S.playing&&S.episode){const speed=Number($('speedSelect').value);const frame=Math.floor(playBase+(now-playStart)/1000*S.episode.fps*speed);if(frame>=S.episode.length-1){setFrame(S.episode.length-1);pause();}else if(frame!==S.frame)setFrame(frame);}requestAnimationFrame(animation);}
+function togglePlay(){if(window.WorkbenchTransport){window.WorkbenchTransport.togglePlay();return;}if(!S.episode)return;if(S.playing){pause();return;}if(S.frame>=S.episode.length-1)setFrame(0);S.playing=true;playStart=performance.now();playBase=S.frame;annotationFrameReady();text('playBtn','Ⅱ');}
+function animation(now){if(window.WorkbenchTransport){window.WorkbenchTransport.animate();requestAnimationFrame(animation);return;}if(S.playing&&S.episode){const speed=Number($('speedSelect').value);const frame=Math.floor(playBase+(now-playStart)/1000*S.episode.fps*speed);if(frame>=S.episode.length-1){setFrame(S.episode.length-1);pause();}else if(frame!==S.frame)setFrame(frame);}requestAnimationFrame(animation);}
 async function saveAnnotation(){
   if(!S.dataset||!S.episode)throw new Error('请先加载片段');
   S.annotation=await api('/api/annotations',{dataset:S.dataset.id,episode:S.episode.id,revision:S.annotation.revision,
@@ -648,6 +651,7 @@ async function main(){
   await refreshCaptureDatasets();
   if(boot.kinematics_error)toast('运动学暂不可用：'+boot.kinematics_error,true);
   await pollState();await refreshDatasets();drawAll();requestAnimationFrame(animation);
+  if(window.WorkbenchTransport)await window.WorkbenchTransport.ready();
   setInterval(pollState,120);setInterval(liveImages,67);setInterval(pollCameraState,250);setInterval(replayImages,85);setInterval(pollJobs,1000);
   setInterval(()=>{if(S.controlLease&&S.page==='live'&&!document.hidden)api('/api/heartbeat',{client:S.client,lease:S.controlLease}).catch(()=>stopLocal());},120);
   setInterval(()=>{if(!ownControl())return;const now=performance.now();if(S.activeJog&&now-S.lastJog>=Number(S.config.robot.input_repeat_ms||180)){S.lastJog=now;sendJog(S.activeJog);}if(S.dragging&&!S.mouseBusy&&now-S.lastMouseJog>=40&&Math.hypot(...S.mouseDelta)>.01){

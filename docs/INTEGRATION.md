@@ -74,3 +74,9 @@ python tools/train_policy.py --policy smolvla \
 These print commands only. Add `--execute` when training is intended. The small
 SmolVLA entry adapts camera features; still verify normalization, action units,
 camera identity and policy compatibility. Joint LoRA experiments are deferred.
+
+## Public real rollout
+
+One explicitly authorized, sanitized real inference record is bundled for static
+replay without weights. It is separate from the generated local synthetic fixture.
+See [PUBLIC_REPLAY.md](PUBLIC_REPLAY.md) for evidence and online/local differences.

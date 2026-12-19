@@ -18,5 +18,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: node --check showcase/app.js
+      - run: node --check showcase/public.js
       - run: node --check vla_workbench/static/app.js
+      - run: python tools/build_showcase.py

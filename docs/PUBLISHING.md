@@ -6,7 +6,7 @@ Inside your clone, review the changed files before staging:
 git status --short
 git pull --ff-only
 git switch -c update/studio-showcase
-git add README.md README.zh-CN.md vla_workbench configs extensions tools scripts docs showcase tests .github .gitignore requirements-demo.txt requirements-extra.txt LICENSE NOTICE
+git add README.md README.zh-CN.md vla_workbench configs extensions tools scripts docs showcase tests .github .gitignore requirements-demo.txt requirements-extra.txt LICENSE NOTICE media/duck-rollout.gif
 git diff --cached --stat
 git diff --cached
 git commit -m "Publish SO101 VLA Studio showcase and local demo"
@@ -17,8 +17,10 @@ Open a pull request and merge it, or push your reviewed commit to `main` when
 appropriate. Do not force-push over remote changes. For an agent-created release
 worktree, run these commands inside that worktree, not the laboratory folder.
 
-Do not stage local configs, calibration, recordings, weights, experiment output,
-backups or caches. The presentation screenshots are fresh synthetic UI demos.
+Do not stage local configs, calibration, weights, unrelated recordings, experiment
+output, backups or caches. The only authorized public run lives in
+`showcase/recordings/rollout_20261128_133107_214ae2/`; its README GIF is in `media/`.
+Review and inference screenshots use that run. The older capture screenshot is synthetic.
 Avoid uploading the whole workspace with `git add .`.
 
 ## GitHub Pages
@@ -27,15 +29,17 @@ Avoid uploading the whole workspace with `git add .`.
 2. **Actions → Deploy Studio showcase → Run workflow**, select `main`.
 3. On success: `https://zane-yang.github.io/lerobot-so101-teleop/`.
 
-Only `showcase/` is deployed; the Python controller is not hosted there. This
-workflow is manual so a repository without Pages enabled does not get a failing
-deploy on every push. The presentation also works by opening its HTML locally.
+The workflow runs `python tools/build_showcase.py` and deploys `.site/`: the same
+local workbench frontend plus static data transport and the authorized recording.
+The Python controller is not hosted. This workflow is manual; after a push, run
+it again to update the website. Do not add a second Pages template workflow.
+See PUBLIC_REPLAY.md to preview locally over HTTP.
 
 ## Checks
 
 ```bash
 python -m unittest discover -s tests -v
-node --check showcase/app.js
+node --check showcase/public.js
 node --check vla_workbench/static/app.js
 ```
 

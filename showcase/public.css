@@ -1,0 +1,13 @@
+/* Public-only context and native video layer. Shared workbench CSS handles layout. */
+.public-banner{margin-bottom:24px;padding:20px 24px;border:1px solid #315b80;background:linear-gradient(115deg,#11283f,#0b1829);border-radius:12px}
+.public-banner strong{font-size:20px;color:#e1f0ff}.public-banner p{color:#9fb9cf;line-height:1.7;margin:10px 0 16px}
+.public-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.public-actions a{color:#70baff;text-decoration:none;padding:8px}
+.public-replay-video{display:block;width:100%;height:100%;object-fit:contain;background:#08111d;position:absolute;inset:0}
+.public-replay-video[hidden]{display:none}.public-mode .camera-image{position:relative}
+.public-mode button:disabled{cursor:not-allowed}.public-mode .region-overlay{z-index:3}
+@media(max-width:700px){.public-banner{padding:16px}.public-actions button{flex:1 1 140px}.public-banner strong{font-size:17px}}
+
+.public-mode.public-video-first[data-public-page=inference] #reviewPage:not([hidden]){display:flex;flex-direction:column;gap:20px}
+.public-mode.public-video-first[data-public-page=inference] .library-toolbar{order:0;margin:0}
+.public-mode.public-video-first[data-public-page=inference] .review-layout{order:1}
+.public-mode.public-video-first[data-public-page=inference] #inferencePanel{order:2;margin:0}
