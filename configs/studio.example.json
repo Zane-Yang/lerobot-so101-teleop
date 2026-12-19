@@ -1,0 +1,80 @@
+{
+  "host": "127.0.0.1",
+  "port": 8765,
+  "browse_roots": [
+    "data"
+  ],
+  "dataset_roots": [
+    "data/demo",
+    "data/raw",
+    "data/clean",
+    "data/inference"
+  ],
+  "robot": {
+    "port": "/dev/ttyACM0",
+    "id": "so101_follower",
+    "fps": 30,
+    "joint_step": 2.0,
+    "gripper_step": 4,
+    "max_joint_speed": 20.0,
+    "watchdog_seconds": 0.45,
+    "relative_target_limit": 2.0,
+    "target_lead": 5.0,
+    "input_repeat_ms": 180,
+    "speed_profile": "precision",
+    "mouse_sensitivity": 0.12
+  },
+  "leader": {
+    "port": "/dev/ttyACM1",
+    "id": "so101_leader"
+  },
+  "cameras": [
+    {
+      "name": "global",
+      "index": 0,
+      "width": 640,
+      "height": 480,
+      "fps": 30,
+      "enabled": true,
+      "fourcc": "MJPG",
+      "dynamic_fps": false
+    },
+    {
+      "name": "wrist",
+      "index": 2,
+      "width": 640,
+      "height": 480,
+      "fps": 30,
+      "enabled": false,
+      "fourcc": "MJPG",
+      "dynamic_fps": false
+    }
+  ],
+  "kinematics": {
+    "model": "",
+    "site": "gripperframe",
+    "hardware_verified": false,
+    "joint_signs": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "joint_offsets_deg": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "tcp_step_mm": 2.0,
+    "rotation_step_deg": 1.0,
+    "position_tolerance_mm": 2,
+    "orientation_tolerance_deg": 5,
+    "enabled": false
+  },
+  "model_roots": [
+    "data/models"
+  ]
+}

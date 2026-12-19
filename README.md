@@ -1,182 +1,104 @@
-# 🤖 LeRobot × SO-101: Teleoperation → Imitation Learning → Real-Robot Deployment
+# SO101 VLA Studio
 
-<div align="center">
+**A local workspace for teleoperation, dataset curation and observable policy deployment.**
 
-🌐 **English** · [**中文**](README.zh-CN.md)
+[中文](README.zh-CN.md) · [Interactive presentation](showcase/) · [Quickstart](docs/QUICKSTART.md) · [Integration status](docs/INTEGRATION.md)
 
-</div>
+![SO101 VLA Studio](showcase/assets/studio-live.png)
 
-> An **end-to-end, real-world robotics** project bridging Hugging Face [LeRobot](https://github.com/huggingface/lerobot), a low-cost **SO-101** follower arm (Feetech STS3215 × 6), and **self-developed leader-less teleoperation**, trained with **ACT**, and deployed **on the real robot** to pick a wrapped candy and place it into a lid.
+*Fresh UI demonstration with synthetic data. No physical arm, camera or policy is connected.*
 
-[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![License](https://img.shields.io/badge/License-Apache--2.0-blue)](LICENSE)
-[![HF LeRobot](https://img.shields.io/badge/based_on-HuggingFace%20LeRobot-yellow)](https://github.com/huggingface/lerobot)
+Observe two cameras, collect episodes, inspect and annotate demonstrations, and compare
+selected policy targets, sent commands and observed joint feedback in one browser workspace.
+Built on **Hugging Face LeRobot**: this project's contributions are the Studio, data tools
+and engineering integrations. ACT, SmolVLA and RTC foundations come from upstream.
 
----
+## Explore
 
-## 🎬 Demo
+- **On GitHub:** browse screenshots and the previously published robot clip below.
+- **Browser-only:** download and open `showcase/index.html`. Try the timeline, joint
+  buttons, annotation marker and signal comparison using synthetic browser data.
+- **Local Studio:** run the Python app with a small generated demo fixture. No arm,
+  GPU, model weights, npm or cloud service is needed for this mode.
+- **Online presentation:** enable GitHub Pages with the included manual workflow;
+  see [publishing instructions](docs/PUBLISHING.md).
 
-<p align="center">
-  <img src="media/demo1.gif" alt="Real-robot candy pick-and-place demo" width="480"><br/>
-  <i>Autonomous ACT inference on the real end-effector: pick & place (GIF preview，2×speed)</i>
-</p>
+## Three connected workspaces
 
-<details open>
-<summary>▶️ Play the full MP4 inline (HTML5 / GitHub)</summary>
+| Workspace | Implemented interface |
+| --- | --- |
+| **Capture** | Global/wrist panels, leader-arm integration, web joint jogging, recording/append controls, telemetry and device settings |
+| **Review** | Linked video/curves, task and quality labels, nested intervals, events, per-frame boxes, crop/export planning |
+| **Inference** | Local model selection, task prompt, process ownership, live monitoring, offline policy/command/feedback comparison |
 
-<video src="media/demo.mp4" controls width="480" autoplay loop muted playsinline></video>
+| Dataset review | Execution analysis |
+| --- | --- |
+| ![Review](showcase/assets/studio-review.png) | ![Policy signals](showcase/assets/studio-inference.png) |
 
-</details>
+*These screenshots use synthetic fixtures, not measured robot performance.*
 
-> ✔️ `media/demo.mp4` is playable directly on this page — no download needed.
-> ✔️ `media/demo1.gif` is a lightweight animated preview for the repository cover.
+## Local demonstration
 
----
-
-## ✨ What this project demonstrates
-
-A complete robotics **data-driven control loop on a real manipulator**, with **no leader arm required**:
-
-```
-┌────────────┐   keyboard / gamepad     ┌──────────────────┐
-│  Operator  │ ──────────────────────▶ │ Teleoperation    │
-└────────────┘                          │ (leader-less)    │
-                                        └──────────────────┘
-                                                  │ actions
-                                                  ▼
-┌────────────┐   states/images          ┌─────────────────────┐
-│  SO-101    │ ◀────────────────────── │ LeRobot pipeline    │
-│ follower   │ ──────────────────────▶ │ (record/train/eval) │
-└────────────┘   obs.images.front,      └─────────────────────┘
-                 obs.state (6 joints)
-```
-
-| Stage | Implementation |
-|------|----------------|
-| 🖱️ Teleoperation | **Gamepad analog velocity control** (`gamepad_joints`) and **Keyboard incremental step control** (`keyboard_joints`), both leader-less |
-| 🗃️ Dataset | ~50+ real pick-and-place episodes (`wrap candy → lid`), plus a **data-cleaning / episode-filtering workflow** and frame-accurate video indexing |
-| 🧠 Policy | **ACT** (Action Chunking with Transformers, ResNet18 backbone) trained locally |
-| 🎯 Deployment | Real-robot evaluation via LeRobot **rollout**, with recorded demos |
-
-**Why it is interesting even with limited hardware:** the full stack runs on a **single laptop with an RTX 3060 (6 GB VRAM)** — from raw teleoperation data to a policy that physically moves the arm.
-
----
-
-## 🧱 What is new (self-developed, on top of LeRobot)
-
-This repository is **not a fork full of copied code** — it is a clean **engineering showcase** containing only the **self-authored / hand-tuned pieces** applied on top of a pinned upstream. Highlights:
-
-1. **Leader-less teleoperation for a follower-only arm**
-   - `gamepad_joints` — **analog velocity mapping**: 4 sticks → 4 joints at configurable speed & direction, deadzone & soft clipping; trigger/bumper buttons drive `wrist_flex` and `gripper`.
-   - `keyboard_joints` — accessible step control for no-gamepad / quick checks; handles terminal- vs pynput-based key capture.
-   - Both register as first-class LeRobot **teleoperator subclasses**, so they plug into the existing record/teleoperate ecosystem without forking training.
-
-2. **Data engineering for reliable imitation datasets**
-   - Episode-level **quality filtering** (`delete_episodes` on a curated clean set).
-   - **Timestamp integrity fix** for frame-accurate video indexing after interrupted recordings.
-   - `dataset_episode_viewer.py`: export per-episode **MP4 preview with live joint curves** (pyAV-based, works even when the default `torchcodec` decode backend is broken in some environments).
-   - `gamepad_probe.py`: quickly inspect raw axis/button IDs for any USB gamepad.
-
-3. **Local end-to-end training + real-robot eval**
-   - Scripted commands for record → train → rollout with the exact flags that worked on a 6 GB GPU, including the **pyAV decode/encode** workaround.
-
-> 📦 Upstream: [Hugging Face LeRobot](https://github.com/huggingface/lerobot) — this repo intentionally does **not** vendor the entire upstream source; refer to the pinned commit in [`docs/PIPELINE.md`](docs/PIPELINE.md).
-
----
-
-## 🚀 Quickstart (from scratch)
-
-### 1. Hardware & environment
-
-- **SO-101** follower: Feetech STS3215 servo bus (or SO-100), calibrated joints
-- USB webcam exposed as `/dev/video2` (640×480 @ 30)
-- USB **gamepad** (analog sticks & buttons — verified with both Logitech-style and generic HID pads)
+Initial demo target: Linux and Python 3.12. Reuse a suitable environment or create one:
 
 ```bash
-conda activate lerobot   # Python 3.12, PyTorch + CUDA, feetech SDK, rerun/av
-# Note: use pyAV backend to avoid torchcodec-install pitfalls
+git clone https://github.com/Zane-Yang/lerobot-so101-teleop.git
+cd lerobot-so101-teleop
+conda create -n so101-studio python=3.12
+conda activate so101-studio
+python -m pip install -r requirements-demo.txt
+bash scripts/start_studio.sh
 ```
 
-### 2. Record a real pick-and-place dataset (gamepad)
+Open **http://127.0.0.1:8765**; Ctrl+C stops the backend. First startup copies a
+public config and generates a synthetic reader sample under ignored local storage.
+Hardware is not auto-connected. Set `SO101_PYTHON=/path/to/python` to reuse an environment.
 
-```bash
-bash scripts/record_pick_place.sh
-```
+Default demo: joint schematic, replay and annotations. Native recording/export,
+hardware, model execution and optional TCP need a compatible LeRobot environment
+and the steps in [INTEGRATION.md](docs/INTEGRATION.md). This showcase does **not**
+claim a complete clean-machine hardware/training installer or universal upstream compatibility.
 
-Keyboard recording control while gamepad drives the arm:
-- `→` / `n` end current episode · `←` / `r` re-record · `Esc` / `q` stop
+## Tools and integration source
 
-### 3. (Optionally) inspect & prune episodes
+- `tools/audit_dataset_media.py`: read-only row/video/timestamp integrity checks.
+- `tools/audit_dataset_focus.py`: focus triage; scores never automatically delete episodes.
+- `tools/train_policy.py`: preview ACT or SmolVLA action-expert commands; training
+  requires `--execute`, reviewed data and your own base weights/environment.
+- `extensions/teleoperators/`: keyboard/gamepad CLI integration snapshots.
+- `extensions/rollout/trace.py`: physical-unit selected/sent/observed signal tracing.
 
-```bash
-python examples/dataset_episode_viewer.py \
-  --repo-id zane/pick_place_block_clean \
-  --root ./datasets/pick_place_block_clean --episode 0
-```
+No private recordings, checkpoints, training curves, experiment results or run logs
+are included. Speech and synthetic-scene research are deferred to later branches.
 
-### 4. Train ACT (single RTX 3060 6 GB)
+## An early real-robot milestone
 
-```bash
-bash scripts/train_act.sh
-```
+This previously published ACT clip picks a wrapped candy and places it into a lid.
+It shows the project's hardware origin, not a benchmark for the newer Studio or
+multitask language understanding.
 
-### 5. Real-robot evaluation
+[![Open early SO101 ACT video](showcase/assets/legacy-video.svg)](media/demo.mp4)
 
-```bash
-bash scripts/rollout_eval.sh
-```
-
----
-
-## 🗂 Repository layout
+## Repository map
 
 ```text
-.
-├── README.md
-├── media/
-│   ├── demo.mp4                 # real-robot infer video
-│   └── demo1.gif                # animated cover preview
-├── docs/
-│   ├── ARCHITECTURE.md          # system design & teleop mapping details
-│   ├── PIPELINE.md               # pinned upstream + step-by-step reproduction
-│   └── TROUBLESHOOTING.md        # real issues we met & how we fixed them
-├── lerobot_mods/
-│   ├── gamepad/                 # gamepad_joints teleoperator (config + class)
-│   └── keyboard/                # keyboard_joints teleoperator (config + class)
-├── examples/
-│   ├── dataset_episode_viewer.py  # MP4 with joint-curve overlay (pyAV)
-│   └── gamepad_probe.py           # inspect axis/button IDs
-└── scripts/
-    ├── record_pick_place.sh
-    ├── train_act.sh
-    └── rollout_eval.sh
+vla_workbench/      local web frontend and backend
+showcase/          browser-only presentation and curated UI assets
+configs/           public device example and training guidance
+extensions/        explicit LeRobot integration snapshots
+tools/             demo fixture, data audit and command preview
+scripts/           launch entry
+docs/              quickstart, architecture, integration and publishing
+tests/             hardware-free release checks
+media/             previously published early robot video
 ```
 
----
+## Scope and attribution
 
-## 📐 Main design decisions
+Web gamepad is not implemented; the gamepad extension is for CLI use. Default line
+geometry is an uncalibrated schematic. Optional TCP requires your model and
+verified joint mapping; a five-axis arm cannot realize arbitrary six-dimensional
+poses. Software stop retains the device's last target/torque and is not a hardware e-stop.
 
-- **Keep policy = ACT, inputs = 6-DOF state + one front camera.** It is the sweet spot for low-VRAM and gives quick real-robot iteration.
-- **Leader-less does not mean cartesian.** The joints are velocity-commanded from the sticks; this is simpler and far more robust than a rough IK on a 5-DOF wrist.
-- **Data quality > data quantity.** Clean ~48 episodes beat a noisy 55. We added explicit episode pruning + validation tooling to enforce it.
-- **Video decode pinning to pyAV.** Removes an entire class of environment-level `torchcodec`/FFmpeg breakage and makes every tool run consistently on the same data.
-
----
-
-## 📚 Where to go next (Roadmap)
-
-- [ ] Formal success-rate statistics over N=10+ real runs
-- [ ] Introduce diversity acquisition (candy orientation / position / lighting) to close the sim-vs-real generalization gap observed during early tests
-- [ ] Push dataset & checkpoint to Hugging Face Hub for reproducibility
-
----
-
-## 🙏 Acknowledgements
-
-- [Hugging Face LeRobot](https://github.com/huggingface/lerobot) — framework
-- [SO-101 arm project community](https://github.com/TheRobotStudio/SO-ARM100) — hardware
-- ACT: *Embodied AI via Action Chunking with Transformers* (Zhao et al., 2023)
-
-## License
-
-The original LeRobot code is Apache-2.0. This project's original code and docs are released under the [Apache-2.0 license](LICENSE).
+Thanks to [Hugging Face LeRobot](https://github.com/huggingface/lerobot), ACT and
+SmolVLA. See [NOTICE](NOTICE) and [Apache-2.0](LICENSE).

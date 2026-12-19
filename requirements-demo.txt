@@ -1,0 +1,6 @@
+# CPU-only viewer and synthetic sample generation. No model downloads.
+numpy>=1.26,<3
+pyarrow>=16
+av>=12
+opencv-python-headless>=4.9
+Pillow>=10

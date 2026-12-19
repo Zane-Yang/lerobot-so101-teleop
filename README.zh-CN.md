@@ -1,182 +1,99 @@
-# 🤖 LeRobot × SO-101：遥操作 → 模仿学习 → 真机部署
+# SO101 VLA Studio
 
-<div align="center">
+**面向 SO101 的本地可视化工作台：连接示范采集、数据审核与策略部署。**
 
-[**English**](README.md) · 🌐 **中文**
+[English](README.md) · [交互展示页](showcase/) · [快速开始](docs/QUICKSTART.md) · [功能与集成边界](docs/INTEGRATION.md)
 
-</div>
+![SO101 采集工作台](showcase/assets/studio-live.png)
 
-> 一套**端到端真实机器人**项目：以 Hugging Face [LeRobot](https://github.com/huggingface/lerobot) 为框架，基于低成本的 **SO-101 六自由度从臂**（Feetech STS3215 × 6），自研**无主臂遥操作**（键盘/手柄），使用 **ACT** 训练，并在**真实机械臂**上完成“抓取糖果放入盖子”任务。
+*界面使用合成演示数据，未连接真实机械臂、相机或策略模型。*
 
-[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![License](https://img.shields.io/badge/License-Apache--2.0-blue)](LICENSE)
-[![HF LeRobot](https://img.shields.io/badge/based_on-HuggingFace%20LeRobot-yellow)](https://github.com/huggingface/lerobot)
+从双相机观察、主臂遥操作和 episode 录制，到逐帧审核、时序标注，再到推理时的
+策略目标、实际发送目标与观测反馈对比，把机器人学习中分散的操作放进同一个界面。
+本项目基于 **Hugging Face LeRobot**，贡献集中于工作台、数据工具与工程集成；
+ACT、SmolVLA、RTC 的算法基础来自上游。
 
----
+## 先看效果，再运行
 
-## 🎬 演示
+- **浏览 GitHub：** 查看工作台截图和下面早期已公开的真机视频。
+- **浏览器交互：** 下载后打开 `showcase/index.html`，体验播放、时间轴、关节按钮、标记和曲线对比。
+- **本地工作台：** 用 Python 启动真实网页服务，自动生成小样例，体验审核与标注。
+- **在线展示：** 已提供 GitHub Pages 手动发布工作流，启用步骤见[发布说明](docs/PUBLISHING.md)。
 
-<p align="center">
-  <img src="media/demo1.gif" alt="真机糖果抓取-放置演示" width="480"><br/>
-  <i>ACT 策略在真实机械臂上自主执行：抓取并放入（GIF 预览，2倍速）</i>
-</p>
+浏览器数据和本地演示样例均由程序生成，不代表真实任务成功率。
 
-<details open>
-<summary>▶️ 在线播放完整 MP4（无需下载）</summary>
+## 三个工作区
 
-<video src="media/demo.mp4" controls width="480" autoplay loop muted playsinline></video>
+| 工作区 | 功能 |
+| --- | --- |
+| **采集控制台** | global/wrist 双相机、主臂输入、关节步进、快捷录制与追加 episode、关节曲线和设备设置 |
+| **数据审核室** | 图像/曲线联动、任务与质量分开标注、子任务/阶段区间、事件、单帧目标框、裁剪导出规划 |
+| **推理回放室** | 本地模型选择、任务指令、独占推理进程、在线监看、策略目标/发送目标/观测反馈对比 |
 
-</details>
+| 审核与标注 | 推理执行分析 |
+| --- | --- |
+| ![数据审核](showcase/assets/studio-review.png) | ![推理曲线对比](showcase/assets/studio-inference.png) |
 
-> ✔️ `media/demo.mp4` 可在本页面直接内嵌播放，无需下载。
-> ✔️ `media/demo1.gif` 为轻量动态封面图，便于快速预览。
+*截图为合成样例，不能作为真实机器人性能证据。*
 
----
+## 启动本地演示
 
-## ✨ 项目亮点
-
-在不依赖主臂的条件下，打通从“数据”到“策略”再到“真机行为”的完整闭环：
-
-```
-┌────────────┐  键盘 / 手柄遥操作      ┌────────────────┐
-│   操作者    │ ────────────────────▶ │  无主臂遥操作   │
-└────────────┘                        └────────────────┘
-                                              │ 动作
-                                              ▼
-┌────────────┐ 状态/图像               ┌──────────────────┐
-│  SO-101    │ ◀───────────────────  │ LeRobot 管线      │
-│   从臂     │  ───────────────────▶  │ (采集/训练/评估)  │
-└────────────┘ observation.images     └──────────────────┘
-               observation.state(6 关节)
-```
-
-| 环节 | 实现 |
-|------|------|
-| 🖱️ 遥操作 | 手柄模拟量速度控制（`gamepad_joints`）与键盘增量步进控制（`keyboard_joints`），均无主臂 |
-| 🗃️ 数据 | 55+ 条真实“取糖-放入盖子”演示，含数据清洗/单条剔除与帧精确视频索引（清洗后 48 条 / 25942 帧） |
-| 🧠 策略 | **ACT**（Action Chunking with Transformers，ResNet18 backbone），本地训练 |
-| 🎯 部署 | 通过 LeRobot rollout 在真实机械臂上完成抓取-放置评估，并有录像佐证 |
-
-> **亮点在于硬件受限仍能跑通全流程：仅需一台 RTX 3060 6GB 显存的笔记本**，即可完成：遥操作采集 → 训练 → 真机部署。
-
----
-
-## 🧱 相对 LeRobot 的自研增量
-
-本仓库**不是整份代码的 fork**，只收纳在 LeRobot 之上**自研/手调**的核心增量：
-
-1. **无主臂遥操作（从臂独立可控）**
-   - `gamepad_joints`：**模拟摇杆速度映射**——两个摇杆控制 4 个关节，肩/扳机键控制腕部与夹爪；支持速度/方向/死区/关节限位配置。
-   - `keyboard_joints`：无手柄时用键盘实现关节级步进；整合终端/pynput 两种按键捕获，SSH 下也可用。
-   - 二者都作为 LeRobot **teleoperator 子类** 注册，直接接入 record / teleoperate，不改动训练链路。
-
-2. **数据工程（保证模仿学习数据质量）**
-   - 单条 episode 质量筛除与保留（对挑选后的干净集执行 `delete_episodes`）。
-   - 修复录制中断续录导致的时间戳/索引不一致问题。
-   - `examples/dataset_episode_viewer.py`：用 pyAV 将单条 episode 导出为“**相机 + 关节 action/state 曲线同帧**”的 mp4 预览；在 torchcodec 环境损坏时也能用。
-   - `examples/gamepad_probe.py`：打印任意 USB 手柄实时的轴/按键编号，便于按机型重映射。
-
-3. **本地端到端训练 + 真机评估**
-   - 提供采/训/评三合一脚本，默认参数已在 6GB 显卡环境验证通过，并把 `pyAV` 解码参数一并固化（避开 torchcodec 兼容问题）。
-
-> 📦 上游：[Hugging Face LeRobot](https://github.com/huggingface/lerobot)。本仓库刻意不整包 vendoring 上游源码——请按 [`docs/PIPELINE.md`](docs/PIPELINE.md) 中的上游版本与补丁方式使用。
-
----
-
-## 🚀 快速开始
-
-### 1. 硬件与运行环境
-
-- **SO-101** 从臂：Feetech STS3215 串行舵机总线（SO-100 亦可），已完成标定
-- USB 摄像头暴露为 `/dev/video2`（640×480 @ 30）
-- USB **手柄**（双摇杆 + 按键；已在多款手柄上验证）
+初始演示支持 Linux、Python 3.12。无需机械臂、GPU、模型权重、npm 或云服务。
 
 ```bash
-conda activate lerobot   # Python 3.12 + PyTorch/CUDA + feetech SDK + lerobot(源码安装)
+git clone https://github.com/Zane-Yang/lerobot-so101-teleop.git
+cd lerobot-so101-teleop
+conda create -n so101-studio python=3.12
+conda activate so101-studio
+python -m pip install -r requirements-demo.txt
+bash scripts/start_studio.sh
 ```
 
-> 注意：本环境统一使用 **pyAV** 编解码，不依赖默认 `torchcodec`，减少环境安装失败概率。
+打开 **http://127.0.0.1:8765**，终端 Ctrl+C 关闭。
+已有环境可用 `SO101_PYTHON=/path/to/python bash scripts/start_studio.sh`。
+首次启动会复制公共配置，并在忽略目录中生成回放样例；不会自动连接设备。
 
-### 2. 用手柄采集 pick-and-place 数据集
+默认演示支持关节示意控制、数据回放和标注。实际录制/导出、真机、模型推理和 TCP
+仍需兼容的 LeRobot 接口及额外集成。本次是**工程展示版**，没有完成完整的一键硬件
+安装及跨版本适配；具体状态见 [INTEGRATION.md](docs/INTEGRATION.md)。
 
-```bash
-bash scripts/record_pick_place.sh
-```
+## 数据与训练工具
 
-手柄负责动作；键盘键位负责录制控制：
-- `→` / `n`：提前结束当前 episode；`←` / `r`：重录；`Esc` / `q`：停止
+- `tools/audit_dataset_media.py`：检查数据行、时间戳、视频帧和画面异常，源数据只读。
+- `tools/audit_dataset_focus.py`：采样锐度辅助人工判断，不按分数自动删数据。
+- `tools/train_policy.py`：预览 ACT / SmolVLA 动作专家训练命令；只有加 `--execute` 才训练。
+- `extensions/teleoperators/`：键盘、手柄 CLI 遥操作集成源码快照。
+- `extensions/rollout/trace.py`：记录物理单位下的目标、发送指令和反馈，辅助网页分析。
 
-### 3.（可选）逐条预览 / 剔除异常数据
+本次不包含个人数据集、权重、训练曲线、实验结果及运行日志。
+Speech 与合成场景研究暂不发布，后续使用独立分支维护。
 
-```bash
-python examples/dataset_episode_viewer.py \
-  --repo-id zane/pick_place_block_clean \
-  --root ./datasets/pick_place_block_clean --episode 0
-```
+## 早期真实机械臂演示
 
-### 4. 本地训练 ACT（RTX 3060 6GB）
+保留仓库此前已公开的 ACT 抓糖果入盖子视频作为项目起点。
+它不代表新版工作台、双任务策略或语言理解能力的成功率统计。
 
-```bash
-bash scripts/train_act.sh
-```
+[![播放早期 SO101 ACT 真机演示](showcase/assets/legacy-video.svg)](media/demo.mp4)
 
-### 5. 真机评估
-
-```bash
-bash scripts/rollout_eval.sh
-```
-
----
-
-## 🗂 目录结构
+## 文件组织
 
 ```text
-.
-├── README.md / README.zh-CN.md   # 中英双语入口
-├── media/
-│   ├── demo.mp4                    # 真机推理视频（页面内可播）
-│   └── demo1.gif                   # 轻量动态封面
-├── docs/
-│   ├── ARCHITECTURE.md             # 系统设计与遥操作细节
-│   ├── PIPELINE.md                 # 上游版本 + 复现步骤
-│   └── TROUBLESHOOTING.md          # 实际遇到的问题与修复
-├── lerobot_mods/
-│   ├── gamepad/                    # gamepad_joints 遥操作（配置/实现）
-│   └── keyboard/                   # keyboard_joints 遥操作（配置/实现）
-├── examples/
-│   ├── dataset_episode_viewer.py   # mp4 预览，含关节曲线（pyAV）
-│   └── gamepad_probe.py            # 手柄轴/键探测
-└── scripts/
-    ├── record_pick_place.sh
-    ├── train_act.sh
-    └── rollout_eval.sh
+vla_workbench/      网页前后端、设备、采集、审核与推理管理
+showcase/          离线交互展示与精选界面截图
+configs/           公共配置与训练说明
+extensions/        LeRobot 遥操作与追踪集成快照
+tools/             样例生成、数据检查、训练命令预览
+scripts/           启动入口
+docs/              快速开始、架构、集成边界与发布步骤
+tests/             无硬件发布检查
+media/             早期已公开真机视频
 ```
 
----
+## 功能边界
 
-## 📐 主要设计取舍
+网页没有 USB 手柄适配器，手柄代码属于 CLI。默认三维连杆是未标定示意，不输出
+可信 TCP。外部模型与实物映射验证后可集成 TCP；SO101 的五轴运动链不能实现任意
+六维位姿。软件停控保留设备最后目标/扭矩，不等同硬件急停。
 
-- **策略 = ACT，输入 = 6 自由度状态 + 一路前置相机**：是低显存/快速迭代的甜点方案。
-- **无主臂 ≠ 笛卡尔空间**：关节由摇杆做“速度式”指令，避免在 5-DOF 腕上做粗糙 IK 造成的不稳定。
-- **数据质量 > 数据数量**：干净 48 条优于含噪 55 条；用 episode 级筛查 + 工具保证一致性。
-- **统一 pyAV 解码**：规避 torchcodec/FFmpeg 环境坑，使训练与工具在同样数据上稳定一致。
-
----
-
-## 📚 Roadmap（后续计划）
-
-- [ ] 对 N≥10 次真机运行给出正式成功率统计
-- [ ] 增加数据多样性（糖果朝向 / 位置 / 光照）采集，以缓解初测中观察到的泛化差距
-- [ ] 将数据集与 checkpoint 上传 Hugging Face Hub，方便完全复现
-
----
-
-## 🙏 致谢
-
-- [Hugging Face LeRobot](https://github.com/huggingface/lerobot)
-- [SO-101 开源机械臂社区](https://github.com/TheRobotStudio/SO-ARM100)
-- ACT: *Embodied AI via Action Chunking with Transformers*（Zhao et al., 2023）
-
-## License
-
-上游 LeRobot 为 Apache-2.0；本仓库原创代码与文档同样以 [Apache-2.0](LICENSE) 发布。
+感谢 [Hugging Face LeRobot](https://github.com/huggingface/lerobot) 与 ACT、SmolVLA 等
+上游工作。许可证与归属见 [Apache-2.0](LICENSE) 和 [NOTICE](NOTICE)。
