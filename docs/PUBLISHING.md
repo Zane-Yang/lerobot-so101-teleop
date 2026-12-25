@@ -31,8 +31,7 @@ Avoid uploading the whole workspace with `git add .`.
 
 The workflow runs `python tools/build_showcase.py` and deploys `.site/`: the same
 local workbench frontend plus static data transport and the authorized recording.
-The Python controller is not hosted. This workflow is manual; after a push, run
-it again to update the website. Do not add a second Pages template workflow.
+The Python controller is not hosted. Pushes to main trigger deployment automatically. Use the manual workflow to retry. Do not add a second Pages template workflow.
 See PUBLIC_REPLAY.md to preview locally over HTTP.
 
 ## Checks

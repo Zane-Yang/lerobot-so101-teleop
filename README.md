@@ -1,36 +1,33 @@
-# SO101 VLA Studio
+# SO‑101 VLA Lab
 
-**A local workspace for teleoperation, dataset curation and observable policy deployment.**
+Robot learning on a 6 GB laptop GPU. From two-camera demonstrations to ACT and SmolVLA deployment on a physical arm.
 
-[中文](README.zh-CN.md) · [Real rollout replay](https://zane-yang.github.io/lerobot-so101-teleop/) · [Quickstart](docs/QUICKSTART.md) · [Integration status](docs/INTEGRATION.md)
+[中文](README.zh-CN.md) · [Robot replay](https://zane-yang.github.io/lerobot-so101-teleop/) · [Experiments](experiments/) · [Quickstart](docs/QUICKSTART.md)
+
+**512 raw demonstrations　·　182,015 frames　·　4 tasks　·　Global + wrist views**
 
 [![SmolVLA real robot: continuous 0–11 second excerpt at original speed](media/duck-rollout.gif)](https://zane-yang.github.io/lerobot-so101-teleop/)
 
-*Real SmolVLA rollout, continuous 0–11 s at original speed; grasping is already underway
-at the start, with visible release onto the mat around 9 s. The full 40.23 s record
-includes repeated motions and human adjustment around 28 s; the process eventually
-exited abnormally. This case is not an overall success-rate claim.*
+SmolVLA lifts a duck from a pouch and releases it around 9 s. The GIF shows the first 11 s at real speed. The full run includes retries, human intervention and an abnormal exit. This is one case.
 
-[Interactive workbench replay](https://zane-yang.github.io/lerobot-so101-teleop/) ·
 [Full global video](showcase/recordings/rollout_20261128_133107_214ae2/global.mp4) ·
 [Full wrist video](showcase/recordings/rollout_20261128_133107_214ae2/wrist.mp4)
 
-Observe two cameras, collect episodes, inspect and annotate demonstrations, and compare
-selected policy targets, sent commands and observed joint feedback in one browser workspace.
-Built on **Hugging Face LeRobot**: this project's contributions are the Studio, data tools
-and engineering integrations. ACT, SmolVLA and RTC foundations come from upstream.
+## Does increasing language LoRA rank help both tasks?
 
-## Explore
+The two red-hat tasks reverse the source and destination. With vision, connector and action ranks fixed at 32, raising text rank from 32 to 64 reduced mean mat-to-lid validation loss from 0.21643 to 0.21116 across the last five shared checkpoints. Lid-to-mat loss barely changed. One run per setting leaves instruction grounding and physical success rates open.
 
-- **README GIF:** a continuous real excerpt, 400×300 at 10 FPS; the full MP4s retain 30 FPS.
-- **Online workbench:** the same HTML/CSS/JS as the local app, with a static recording transport. Dual-camera replay, playback speed, frame steps, timeline and action curves work together.
-- **Online review:** edit tasks, outcomes, trim ranges, intervals, events and boxes. Save annotations in your browser and download JSON; the published sample stays unchanged.
-- **Local execution:** device control, capture, model inference and native training-data export require the Python/LeRobot backend and are explicitly disabled online.
+![Red hat validation curves](experiments/hat.png)
 
-No model weights are required for replay. Only the selected run's videos, numeric
-signals and sanitized metadata are public. See [public replay details](docs/PUBLIC_REPLAY.md).
+[Protocol and limitations](experiments/) · [LoRA module selection](training/hat_lora.py) · [Per-task evaluation](evaluation/task_loss_metrics.py)
 
-## Three connected workspaces
+## Did the arm follow the command?
+
+Run `python evaluation/tracking.py --lag 1` from the repository root to compare reference, sent target and observed joints on the public duck rollout. Only Python is needed. [Inspect the calculation](evaluation/tracking.py).
+
+## VLA Studio
+
+Built on Hugging Face LeRobot. My work covers teleoperation adapters, dataset review, tuning configurations and deployment diagnostics. ACT, SmolVLA and RTC come from upstream. The online workbench supports frame stepping, linked charts and browser-local labels. Capture and policy execution require the local backend. [Public recording details](docs/PUBLIC_REPLAY.md)
 
 | Workspace | Implemented interface |
 | --- | --- |
@@ -91,6 +88,9 @@ multitask language understanding.
 
 ```text
 vla_workbench/      local web frontend and backend
+training/          SmolVLA LoRA
+evaluation/        task loss and tracking metrics
+experiments/       ablation report and plot
 showcase/          static replay transport, one public run and screenshots
 configs/           public device example and training guidance
 extensions/        explicit LeRobot integration snapshots

@@ -1,35 +1,31 @@
-# SO101 VLA Studio
+# SO‑101 VLA Lab
 
-**面向 SO101 的本地可视化工作台：连接示范采集、数据审核与策略部署。**
+从双相机遥操作示范到真机执行，比较 ACT 与 SmolVLA 的训练方法，追踪策略输出、发送目标和关节反馈。
 
-[English](README.md) · [在线真实回放](https://zane-yang.github.io/lerobot-so101-teleop/) · [快速开始](docs/QUICKSTART.md) · [功能与集成边界](docs/INTEGRATION.md)
+[English](README.md) · [在线回放](https://zane-yang.github.io/lerobot-so101-teleop/) · [实验报告](experiments/) · [快速开始](docs/QUICKSTART.md)
+
+**512 条原始示范　·　182,015 帧　·　4 个任务　·　全局与腕部双视角**
 
 [![SmolVLA 真机取出鸭子，连续 0–11 秒，原速](media/duck-rollout.gif)](https://zane-yang.github.io/lerobot-so101-teleop/)
 
-*真实 SmolVLA 推理录像，连续 0–11 秒、原速循环；开头已在抓取阶段，约 9 秒释放到垫子。
-完整记录约 40.23 秒，后续有重复动作、约 28 秒有人手调整，进程最终异常退出。
-这是一条公开案例，不代表总体成功率。点击动图进入双视角与动作曲线回放。*
+SmolVLA 双任务策略将玩具鸭从笔袋取出，约 9 秒时松爪。动图为连续前 11 秒。完整录像包含重复动作、人工调整和异常结束，仅展示单次执行。
 
-[在线工作台回放](https://zane-yang.github.io/lerobot-so101-teleop/) ·
 [完整全局视频](showcase/recordings/rollout_20261128_133107_214ae2/global.mp4) ·
 [完整腕部视频](showcase/recordings/rollout_20261128_133107_214ae2/wrist.mp4)
 
-从双相机观察、主臂遥操作和 episode 录制，到逐帧审核、时序标注，再到推理时的
-策略目标、实际发送目标与观测反馈对比，把机器人学习中分散的操作放进同一个界面。
-本项目基于 **Hugging Face LeRobot**，贡献集中于工作台、数据工具与工程集成；
-ACT、SmolVLA、RTC 的算法基础来自上游。
+## 从真机问题到训练实验
 
-## 先看效果，再运行
+**为何取出和放回表现不同？** 在红帽双任务实验中，仅将语言骨干 LoRA rank 从 32 增至 64，视觉、连接器与动作专家维持 32。最后五个共有验证点中，放回任务平均损失从 0.21643 降至 0.21116，取出任务基本不变。每组仅一次训练，尚不能据此判断真机成功率或指令理解能力。
 
-- **README 动图：** 真实记录的连续片段，400×300、10 FPS，完整 MP4 保留 30 FPS。
-- **在线工作台：** 使用与本地相同的 HTML/CSS/JS，直接加载这条真实推理记录；支持双相机、播放/倍速/逐帧、时间轴与动作曲线联动。
-- **在线数据审核：** 可编辑任务、结果、裁剪范围、区间、事件和目标框，保存到自己的浏览器并下载标注 JSON。不会修改公开原样例。
-- **本地服务：** 真机控制、采集、模型推理和训练数据导出需要本地 Python/LeRobot 环境，在线版明确禁用。
+![分任务验证损失](experiments/hat.png)
 
-不需要模型权重即可回放。公开样例仅包含用户指定的一条记录的视频、数值信号和必要元信息，未包含其他实验记录。
-在线运行及功能差异见 [PUBLIC_REPLAY.md](docs/PUBLIC_REPLAY.md)。
+[实验设计与局限](experiments/) · [分模块 LoRA](training/hat_lora.py) · [分任务验证](evaluation/task_loss_metrics.py)
 
-## 三个工作区
+**机械臂有没有跟上目标？** 在仓库根目录运行 `python evaluation/tracking.py --lag 1`，直接用公开鸭子记录计算六个通道的指令与观测误差。无需模型、GPU 或硬件。[查看计算方法](evaluation/tracking.py)
+
+## VLA Studio 工作台
+
+基于 Hugging Face LeRobot 开发遥操作适配、数据审核和真机执行分析工具。ACT、SmolVLA 和 RTC 来自上游。在线版使用真实录像，支持逐帧、曲线联动和浏览器标注。采集与模型执行需要本地服务。[公开记录说明](docs/PUBLIC_REPLAY.md)
 
 | 工作区 | 功能 |
 | --- | --- |
@@ -86,6 +82,9 @@ Speech 与合成场景研究暂不发布，后续使用独立分支维护。
 
 ```text
 vla_workbench/      网页前后端、设备、采集、审核与推理管理
+training/          SmolVLA LoRA
+evaluation/        分任务损失与跟踪误差
+experiments/       对照实验与图表
 showcase/          静态回放适配器、公开单条记录与界面截图
 configs/           公共配置与训练说明
 extensions/        LeRobot 遥操作与追踪集成快照
