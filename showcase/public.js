@@ -4,7 +4,7 @@
   const sample = 'recordings/rollout_20261128_133107_214ae2/';
   const storageKey = 'so101.public.annotations.v1';
   const nativeFetch = window.fetch.bind(window);
-  let manifest, episode, config, annotation, busy = false, starting = false, clipEnd = null;
+  let manifest, episode, config, annotation, busy = false, starting = false, looping = false;
   const videos = [];
   const clone = value => structuredClone(value);
   const read = async path => {
@@ -89,7 +89,7 @@
   }
   function eventOrTimeout(v, name) {
     return new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>{cleanup();reject(new Error('视频加载超时，请重试'));},15000);
+      const timer=setTimeout(()=>{cleanup();reject(new Error('视频加载超时，请重试 ('+name+')'));},15000);
       const cleanup=()=>{clearTimeout(timer);v.removeEventListener(name,done);v.removeEventListener('error',fail);};
       const done=()=>{cleanup();resolve();},fail=()=>{cleanup();reject(new Error('视频无法解码'));};
       v.addEventListener(name,done,{once:true});v.addEventListener('error',fail,{once:true});
@@ -103,7 +103,7 @@
     if(v.dataset.camera!==camera){
       v.pause();const loaded=eventOrTimeout(v,'loadeddata');
       v.src=new URL(sample+src,document.baseURI).href;v.dataset.camera=camera;v.load();await loaded;
-    }else if(v.readyState<2)await eventOrTimeout(v,'loadeddata');
+    }else if(v.readyState===0)await eventOrTimeout(v,'loadedmetadata');
     v.hidden=false;$('replayImage'+index).hidden=true;$('replayEmpty'+index).hidden=true;
     return v;
   }
@@ -114,8 +114,8 @@
     }
     v.dataset.frame=String(frame);
   }
-  async function replayImages() {
-    if(S.page==='live'||!S.episode||busy)return;
+  async function replayImages(forPlayback=false) {
+    if(S.page==='live'||!S.episode||busy||(starting&&!forPlayback))return;
     busy=true;const frame=S.frame,version=S.replayVersion;
     try {
       await Promise.all([0,1].map(async i=>{
@@ -128,15 +128,16 @@
       if(version===S.replayVersion){annotationFrameReady();renderRegions();}
     }catch(error){toast(error.message,true);}finally{busy=false;}
   }
-  function pauseVideos(){for(const v of videos)v.pause();}
+  function pauseVideos(){setLoop(false);for(const v of videos)v.pause();}
   async function togglePlay(){
     if(!S.episode||starting)return;
     if(S.playing){pause();return;}
     starting=true;
     try{
       if(S.frame>=S.episode.length-1)setFrame(0);
-      await replayImages();
-      if(busy)throw new Error('录像正在定位，请稍候再播放');
+      while(busy)await new Promise(resolve=>setTimeout(resolve,16));
+      if(S.page==='live')return;
+      await replayImages(true);
       const active=videos.filter(v=>!v.hidden);
       if(!active.length)throw new Error('请至少选择一路相机');
       for(const v of active){v.playbackRate=Number($('speedSelect').value);await seek(v,S.frame);}
@@ -152,7 +153,19 @@
     for(const v of active){if(v!==primary&&Math.abs(v.currentTime-primary.currentTime)>.07)v.currentTime=primary.currentTime;v.dataset.frame=String(frame);}
     S.renderedFrame=frame;if(frame!==S.frame)setFrame(frame);
     if(primary.ended){pause();setFrame(S.episode.length-1);}
-    if(clipEnd!==null&&primary.currentTime>=clipEnd){pause();setFrame(Math.round(clipEnd*S.episode.fps)-1);clipEnd=null;}
+    if(looping && primary.currentTime>=11){
+      for(const v of active)v.currentTime=0;
+      setFrame(0);
+    }
+  }
+  function setLoop(value){
+    looping=value;
+    $('publicClip')?.setAttribute('aria-pressed',String(value));
+  }
+  async function playFromStart(loop){
+    if(starting||!S.episode||S.page!=='inference')return;
+    pause();setFrame(0);setLoop(loop);
+    await togglePlay();
   }
   function decorate(){
     document.body.dataset.publicPage=S.page;
@@ -176,18 +189,33 @@
   async function ready(){
     await initialized;document.body.classList.add('public-mode');
     const bar=document.createElement('section');bar.className='public-banner';
-    const title=document.createElement('strong');title.textContent='真实 SO101 推理回放 · SmolVLA';
-    const note=document.createElement('p');note.textContent=`双相机 · ${episode.length} 帧 · 30 FPS · 40.23 秒。复用本地工作台前端。可见释放后有重复动作和人工调整，进程最终异常退出；本条不代表总体成功率。`;
-    const links=document.createElement('div');links.className='public-actions';
+    bar.innerHTML=`
+      <div class="public-title"><div><span>SO-101 &nbsp; / &nbsp; SMOLVLA &nbsp; · &nbsp; RTC</span>
+        <strong>从笔袋取出玩具鸭，放到垫子上</strong></div>
+        <div class="public-actions">
+          <button id="publicClip" class="subtle-button" aria-pressed="false">循环片段 · 11 s</button>
+          <button id="publicFull" class="subtle-button">完整回放 · 40 s</button>
+          <button id="publicFocus" class="primary-button">打开完整工作台</button>
+        </div></div>
+      <p>真机录像 · 30 FPS · 1,207 帧　约 9 秒松爪。后续有重复动作、人工调整，进程异常结束。</p>`;
+    document.querySelector('main').prepend(bar);
+    document.body.classList.add('public-video-first','public-focus');
+    $('publicClip').onclick=()=>playFromStart(true);
+    $('publicFull').onclick=()=>playFromStart(false);
+    $('publicFocus').onclick=()=>{
+      const focus=document.body.classList.toggle('public-focus');
+      text('publicFocus',focus?'打开完整工作台':'精简回放');
+      if(!focus)pause();
+      window.dispatchEvent(new Event('resize'));
+    };
+    const links=document.createElement('div');links.className='public-actions public-tools';
     const add=(label,action)=>{const b=document.createElement('button');b.type='button';b.className='subtle-button';b.textContent=label;b.onclick=action;links.append(b);};
-    document.body.classList.add('public-video-first');
     add('相机／分析优先',()=>document.body.classList.toggle('public-video-first'));
-    add('播放完整记录',()=>{clipEnd=null;pause();setFrame(0);togglePlay();});
-    add('README 片段 0–11s',()=>{clipEnd=11;pause();setFrame(0);togglePlay();});
     add('下载我的标注 JSON',()=>download(annotation,'rollout-public-annotations.json'));
     add('下载完整动作 JSON',()=>download(episode,'rollout-episode.json'));
     const a=document.createElement('a');a.href='https://github.com/Zane-Yang/lerobot-so101-teleop';a.textContent='源码与本地运行 ↗';a.target='_blank';a.rel='noopener';links.append(a);
-    bar.append(title,note,links);document.querySelector('main').prepend(bar);
+    bar.append(links);
+    document.querySelector('.side-note').innerHTML='<a href="https://github.com/Zane-Yang/lerobot-so101-teleop">GitHub ↗</a><p>公开录像回放<br>标注保存在浏览器</p>';
     document.querySelector('.local-label').textContent='PUBLIC REPLAY';
     document.querySelector('.brand div span').textContent='STUDIO / PUBLIC';
     document.querySelector('.brand').href='./';
@@ -205,6 +233,17 @@
     reset.onclick=async()=>{if(!confirm('清除本浏览器的编辑，恢复公开样例标注？'))return;pause();localStorage.removeItem(storageKey);annotation=clone(manifest.annotation);S.dirty=false;await loadDataset(manifest.dataset.root);};
     document.querySelector('.annotation-panel').prepend(reset);
     decorate();setInterval(decorate,250);
+    // Respect motion preferences and let manual navigation cancel pending autoplay.
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const autoplay=setInterval(()=>{
+        if(busy)return;
+        clearInterval(autoplay);
+        if(!S.playing && S.frame===0 && S.page==='inference')playFromStart(true);
+      },100);
+      const cancel=()=>clearInterval(autoplay);
+      for(const event of ['pointerdown','keydown'])window.addEventListener(event,cancel,{once:true});
+      setTimeout(cancel,15000);
+    }
   }
   function inspect(){return {page:S.page,frame:S.frame,renderedFrame:S.renderedFrame,
     playing:S.playing,loadingDataset:S.loadingDataset,annotation:S.annotation,markers:S.markers,

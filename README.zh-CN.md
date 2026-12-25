@@ -1,21 +1,36 @@
-# SO‑101 VLA Lab
+![SO-101 VLA Lab · ACT and SmolVLA on a 6 GB laptop GPU](media/lab.svg)
 
-从双相机遥操作示范到真机执行，比较 ACT 与 SmolVLA 的训练方法，追踪策略输出、发送目标和关节反馈。
+<div align="center">
 
-[English](README.md) · [在线回放](https://zane-yang.github.io/lerobot-so101-teleop/) · [实验报告](experiments/) · [快速开始](docs/QUICKSTART.md)
+**[▶ 打开真机交互回放](https://zane-yang.github.io/lerobot-so101-teleop/)**　·　[English](README.md)　·　[LoRA 对照实验](experiments/)　·　[快速开始](docs/QUICKSTART.md)
 
-**512 条原始示范　·　182,015 帧　·　4 个任务　·　全局与腕部双视角**
+</div>
 
-[![SmolVLA 真机取出鸭子，连续 0–11 秒，原速](media/duck-rollout.gif)](https://zane-yang.github.io/lerobot-so101-teleop/)
+我基于 LeRobot 搭建了 SO-101 双相机工作台，用它采集示范、微调策略，并在抓取失败时对照指令与实测轨迹。上图曲线来自下方录像同一时段的肩关节水平旋转轴。
 
-SmolVLA 双任务策略将玩具鸭从笔袋取出，约 9 秒时松爪。动图为连续前 11 秒。完整录像包含重复动作、人工调整和异常结束，仅展示单次执行。
+<div align="center">
+<a href="https://zane-yang.github.io/lerobot-so101-teleop/"><img src="media/duck-rollout.gif" width="800" alt="同一段 11 秒真机操作的全局和腕部视角"></a>
+<br>
+<sub>左侧全局相机　 /　 右侧腕部相机　　|　　SmolVLA · LoRA r16 · RTC　　|　　0–11 秒 · 原速</sub>
+</div>
+
+机械臂从笔袋取出玩具鸭，约 9 秒时在垫子上方松爪。[完整 40.23 秒记录](docs/PUBLIC_REPLAY.md)还包含重复动作和人工调整，进程最终异常退出。这是一次执行样例。
 
 [完整全局视频](showcase/recordings/rollout_20261128_133107_214ae2/global.mp4) ·
 [完整腕部视频](showcase/recordings/rollout_20261128_133107_214ae2/wrist.mp4)
 
-## 从真机问题到训练实验
+## 从双相机示范到真机部署
 
-**为何取出和放回表现不同？** 在红帽双任务实验中，仅将语言骨干 LoRA rank 从 32 增至 64，视觉、连接器与动作专家维持 32。最后五个共有验证点中，放回任务平均损失从 0.21643 降至 0.21116，取出任务基本不变。每组仅一次训练，尚不能据此判断真机成功率或指令理解能力。
+| 01 · 采集 | 02 · 审核 | 03 · 训练 | 04 · 执行分析 |
+| --- | --- | --- | --- |
+| 4 个任务共 512 条原始示范 | 清洗前 182,015 帧双视角数据，30 Hz | 6 GB 显存下训练 ACT、微调 SmolVLA | 对照策略输出、发送目标与关节反馈 |
+| [遥操作](extensions/teleoperators/) | [画面与时间戳检查](tools/audit_dataset_media.py) | [LoRA 配置](training/hat_lora.py) | [跟踪误差](evaluation/tracking.py) |
+
+## 红帽双任务实验 · 提高语言 LoRA 的秩有帮助吗？
+
+红帽在盖子和垫子之间双向搬运。实验中，仅将语言骨干 LoRA rank 从 32 增至 64，视觉、连接器与动作专家维持 32。最后五个共有验证点中，放回任务平均损失从 0.21643 降至 0.21116，取出任务基本不变。每组仅一次训练，尚不能据此判断真机成功率或指令理解能力。
+
+![各模块 LoRA 秩与全量训练的投影层](media/adapters.svg)
 
 ![分任务验证损失](experiments/hat.png)
 
@@ -26,6 +41,8 @@ SmolVLA 双任务策略将玩具鸭从笔袋取出，约 9 秒时松爪。动图
 ## VLA Studio 工作台
 
 基于 Hugging Face LeRobot 开发遥操作适配、数据审核和真机执行分析工具。ACT、SmolVLA 和 RTC 来自上游。在线版使用真实录像，支持逐帧、曲线联动和浏览器标注。采集与模型执行需要本地服务。[公开记录说明](docs/PUBLIC_REPLAY.md)
+
+[![VLA Studio · 交互回放](showcase/assets/studio-replay.png)](https://zane-yang.github.io/lerobot-so101-teleop/)
 
 | 工作区 | 功能 |
 | --- | --- |
@@ -68,8 +85,7 @@ bash scripts/start_studio.sh
 - `extensions/teleoperators/`：键盘、手柄 CLI 遥操作集成源码快照。
 - `extensions/rollout/trace.py`：记录物理单位下的目标、发送指令和反馈，辅助网页分析。
 
-本次仅公开上述获授权的推理样例；不包含训练数据集、权重、训练曲线、其他实验结果及运行日志。
-Speech 与合成场景研究暂不发布，后续使用独立分支维护。
+本次公开一条可交互回放和汇总验证指标。训练数据集、模型权重及运行日志保留在本地。
 
 ## 早期真实机械臂演示
 

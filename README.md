@@ -1,21 +1,36 @@
-# SO‑101 VLA Lab
+![SO-101 VLA Lab · ACT and SmolVLA on a 6 GB laptop GPU](media/lab.svg)
 
-Robot learning on a 6 GB laptop GPU. From two-camera demonstrations to ACT and SmolVLA deployment on a physical arm.
+<div align="center">
 
-[中文](README.zh-CN.md) · [Robot replay](https://zane-yang.github.io/lerobot-so101-teleop/) · [Experiments](experiments/) · [Quickstart](docs/QUICKSTART.md)
+**[▶ Open interactive robot replay](https://zane-yang.github.io/lerobot-so101-teleop/)**　·　[中文](README.zh-CN.md)　·　[LoRA study](experiments/)　·　[Quickstart](docs/QUICKSTART.md)
 
-**512 raw demonstrations　·　182,015 frames　·　4 tasks　·　Global + wrist views**
+</div>
 
-[![SmolVLA real robot: continuous 0–11 second excerpt at original speed](media/duck-rollout.gif)](https://zane-yang.github.io/lerobot-so101-teleop/)
+I built a dual-camera SO-101 workbench on LeRobot to collect demonstrations, tune policies and inspect why a grasp misses. The header plots the real shoulder-pan command and feedback from the clip below.
 
-SmolVLA lifts a duck from a pouch and releases it around 9 s. The GIF shows the first 11 s at real speed. The full run includes retries, human intervention and an abnormal exit. This is one case.
+<div align="center">
+<a href="https://zane-yang.github.io/lerobot-so101-teleop/"><img src="media/duck-rollout.gif" width="800" alt="Global and wrist cameras during the same 11 seconds"></a>
+<br>
+<sub>LEFT · GLOBAL　 /　 RIGHT · WRIST　　|　　SmolVLA · LoRA r16 · RTC　　|　　0–11 s · real time</sub>
+</div>
+
+The duck leaves the pouch and the gripper opens over the mat at about 9 s. The [full 40.23 s recording](docs/PUBLIC_REPLAY.md) also shows retries and a human adjustment. The process exited abnormally. This is a single run.
 
 [Full global video](showcase/recordings/rollout_20261128_133107_214ae2/global.mp4) ·
 [Full wrist video](showcase/recordings/rollout_20261128_133107_214ae2/wrist.mp4)
 
+## From demonstrations to deployment
+
+| 01 · Capture | 02 · Review | 03 · Train | 04 · Diagnose |
+| --- | --- | --- | --- |
+| 512 raw episodes across four tasks | 182,015 paired frames at 30 Hz before filtering | ACT and SmolVLA on 6 GB VRAM | Compare selected actions, sent targets and joint feedback |
+| [Teleoperation](extensions/teleoperators/) | [Media checks](tools/audit_dataset_media.py) | [LoRA recipe](training/hat_lora.py) | [Tracking metrics](evaluation/tracking.py) |
+
 ## Does increasing language LoRA rank help both tasks?
 
-The two red-hat tasks reverse the source and destination. With vision, connector and action ranks fixed at 32, raising text rank from 32 to 64 reduced mean mat-to-lid validation loss from 0.21643 to 0.21116 across the last five shared checkpoints. Lid-to-mat loss barely changed. One run per setting leaves instruction grounding and physical success rates open.
+In a separate experiment, the robot moves a red hat between a lid and a mat in both directions. With vision, connector and action ranks fixed at 32, raising text rank from 32 to 64 reduced mean mat-to-lid validation loss from 0.21643 to 0.21116 across the last five shared checkpoints. Lid-to-mat loss barely changed. One run per setting leaves instruction grounding and physical success rates open.
+
+![Adapter ranks and fully tuned projections](media/adapters.svg)
 
 ![Red hat validation curves](experiments/hat.png)
 
@@ -28,6 +43,8 @@ Run `python evaluation/tracking.py --lag 1` from the repository root to compare 
 ## VLA Studio
 
 Built on Hugging Face LeRobot. My work covers teleoperation adapters, dataset review, tuning configurations and deployment diagnostics. ACT, SmolVLA and RTC come from upstream. The online workbench supports frame stepping, linked charts and browser-local labels. Capture and policy execution require the local backend. [Public recording details](docs/PUBLIC_REPLAY.md)
+
+[![VLA Studio · interactive replay](showcase/assets/studio-replay.png)](https://zane-yang.github.io/lerobot-so101-teleop/)
 
 | Workspace | Implemented interface |
 | --- | --- |
@@ -72,9 +89,7 @@ claim a complete clean-machine hardware/training installer or universal upstream
 - `extensions/teleoperators/`: keyboard/gamepad CLI integration snapshots.
 - `extensions/rollout/trace.py`: physical-unit selected/sent/observed signal tracing.
 
-Only the explicitly authorized rollout above is included. No training datasets,
-checkpoints, training curves, other experimental records or run logs are bundled.
-Speech and synthetic-scene research are deferred to later branches.
+The release includes one replay dataset and aggregate validation metrics. Training datasets, checkpoints and run logs stay private.
 
 ## An early real-robot milestone
 

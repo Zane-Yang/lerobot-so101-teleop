@@ -11,3 +11,39 @@
 .public-mode.public-video-first[data-public-page=inference] .library-toolbar{order:0;margin:0}
 .public-mode.public-video-first[data-public-page=inference] .review-layout{order:1}
 .public-mode.public-video-first[data-public-page=inference] #inferencePanel{order:2;margin:0}
+
+/* The compact view keeps the same players, chart and timeline as the lab. */
+.public-title{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.public-title span{font:600 12px var(--mono);letter-spacing:1.6px;color:#64e6cf}
+.public-title strong{display:block;margin-top:6px}
+.public-banner p{margin:8px 0 0;font-size:13px}
+.public-tools{margin-top:12px}
+.public-banner button[aria-pressed=true]{border-color:#49d2bd;background:#10393e;color:#93ffec}
+body:not([data-public-page=inference]) .public-title,
+body:not([data-public-page=inference]) .public-banner p,
+body:not([data-public-page=inference]) .public-tools button:first-child{display:none}
+body:not([data-public-page=inference]) .public-tools{margin:0}
+.public-mode .library-toolbar,.public-focus[data-public-page=inference] .topbar,.public-focus[data-public-page=inference] .page-heading{display:none}
+.public-mode .public-banner{padding:16px 20px;margin-bottom:14px}
+.public-mode[data-public-page=inference] .episode-panel{display:none}
+.public-mode .review-layout.inference-layout{grid-template-columns:minmax(0,1fr)}
+.public-focus[data-public-page=inference] :is(.public-tools,.replay-panel>.panel-heading,.timeline-hint,.annotation-tracks,.timeline-markers,
+  #inferencePanel>.panel-heading,.inference-intro,.inference-stats,.inference-controls,.chart-footnote,.small-notice){display:none}
+.public-focus[data-public-page=inference] #reviewPage:not([hidden]){display:flex;flex-direction:column;gap:12px}
+.public-focus[data-public-page=inference] #inferencePanel{order:3;margin:0}
+.public-focus[data-public-page=inference] main{max-width:1140px;margin:auto;padding:14px}
+.public-focus[data-public-page=inference] .replay-cameras{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px}
+.public-focus[data-public-page=inference] .camera-top{padding:3px 10px}
+.public-focus[data-public-page=inference] .timeline{padding:8px 14px}
+.public-focus[data-public-page=inference] #inferenceChart{height:155px}
+.public-focus[data-public-page=inference] .chart-label{padding:9px 15px 0}
+@media(max-width:700px){
+  .public-focus[data-public-page=inference] main{padding:8px}
+  .public-mode .public-banner{padding:12px}
+  .public-title .public-actions{gap:6px;width:100%}
+  .public-title .public-actions button{flex:1 1 105px;padding:8px 4px;font-size:12px}
+  .public-focus .camera-top span{display:none}
+  .public-focus .camera-top select{width:100%;font-size:11px}
+  .public-focus .timeline-top{flex-wrap:wrap;gap:5px}
+}
+.public-mode .side-note a{color:#78c3ff;text-decoration:none}
