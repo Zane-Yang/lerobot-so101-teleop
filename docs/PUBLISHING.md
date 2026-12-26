@@ -6,7 +6,7 @@ Inside your clone, review the changed files before staging:
 git status --short
 git pull --ff-only
 git switch -c update/studio-showcase
-git add README.md README.zh-CN.md vla_workbench configs extensions tools scripts docs showcase tests .github .gitignore requirements-demo.txt requirements-extra.txt LICENSE NOTICE media/duck-rollout.gif
+git add README.md README.zh-CN.md vla_workbench configs extensions tools scripts docs showcase tests .github .gitignore requirements-demo.txt requirements-extra.txt LICENSE NOTICE media/so101-dual.gif
 git diff --cached --stat
 git diff --cached
 git commit -m "Publish SO101 VLA Studio showcase and local demo"

@@ -1,64 +1,70 @@
-![SO-101 VLA Lab · ACT and SmolVLA on a 6 GB laptop GPU](media/lab.svg)
+![SO-101 VLA Lab · ACT 与 SmolVLA 真机实验](media/lab.svg)
 
-<div align="center">
+**[▶ 双视角真机回放](https://zane-yang.github.io/lerobot-so101-teleop/)**　·　[English](README.md)　·　[实验报告](experiments/)　·　[本地运行](docs/QUICKSTART.md)
 
-**[▶ 打开真机交互回放](https://zane-yang.github.io/lerobot-so101-teleop/)**　·　[English](README.md)　·　[LoRA 对照实验](experiments/)　·　[快速开始](docs/QUICKSTART.md)
+我在 SO-101 上搭建了一套双相机遥操作系统，采集了 **512 条示范**，并在 **6 GB 显存**的笔记本上训练 ACT、微调 SmolVLA。为了定位抓取偏差，我开发了 VLA Studio，把相机画面、策略输出、下发指令和关节反馈放在同一条时间轴上。
 
-</div>
+## 真机演示 · 从笔袋取出玩具鸭
 
-我基于 LeRobot 搭建了 SO-101 双相机工作台，用它采集示范、微调策略，并在抓取失败时对照指令与实测轨迹。上图曲线来自下方录像同一时段的肩关节水平旋转轴。
+![SO-101 从笔袋取出玩具鸭并放到垫子上，左侧为全局视角，右侧为腕部视角](media/so101-dual.gif)
 
-<div align="center">
-<a href="https://zane-yang.github.io/lerobot-so101-teleop/"><img src="media/duck-rollout.gif" width="800" alt="同一段 11 秒真机操作的全局和腕部视角"></a>
-<br>
-<sub>左侧全局相机　 /　 右侧腕部相机　　|　　SmolVLA · LoRA r16 · RTC　　|　　0–11 秒 · 原速</sub>
-</div>
+**SmolVLA · LoRA r16 · RTC**　左侧为全局视角，右侧为腕部视角。动图为原速前 11 秒，约第 9 秒松爪。
 
-机械臂从笔袋取出玩具鸭，约 9 秒时在垫子上方松爪。[完整 40.23 秒记录](docs/PUBLIC_REPLAY.md)还包含重复动作和人工调整，进程最终异常退出。这是一次执行样例。
+[交互回放 · 40.23 秒](https://zane-yang.github.io/lerobot-so101-teleop/) · [查看动图](media/so101-dual.gif) · [录像与信号说明](docs/PUBLIC_REPLAY.md) · [早期 ACT 演示 · 抓取糖果](media/demo.mp4)
 
-[完整全局视频](showcase/recordings/rollout_20261128_133107_214ae2/global.mp4) ·
-[完整腕部视频](showcase/recordings/rollout_20261128_133107_214ae2/wrist.mp4)
+## 数据采集与审核
 
-## 从双相机示范到真机部署
+我将两组桌面操作分别拆成取出和放回两个任务。全局相机记录物体和目标区域的位置，腕部相机记录夹爪接近、接触和释放的过程。
 
-| 01 · 采集 | 02 · 审核 | 03 · 训练 | 04 · 执行分析 |
-| --- | --- | --- | --- |
-| 4 个任务共 512 条原始示范 | 清洗前 182,015 帧双视角数据，30 Hz | 6 GB 显存下训练 ACT、微调 SmolVLA | 对照策略输出、发送目标与关节反馈 |
-| [遥操作](extensions/teleoperators/) | [画面与时间戳检查](tools/audit_dataset_media.py) | [LoRA 配置](training/hat_lora.py) | [跟踪误差](evaluation/tracking.py) |
+| 任务 | 原始示范 | 训练集 | 验证集 |
+| --- | ---: | ---: | ---: |
+| 玩具鸭 · 笔袋 ↔ 垫子 | 256 | 203 | 46 |
+| 红帽 · 盖子 ↔ 垫子 | 256 | 204 | 51 |
 
-## 红帽双任务实验 · 提高语言 LoRA 的秩有帮助吗？
+原始数据共 **182,015 帧**，双路相机均为 640 × 480、30 Hz。划分前先[核对视频帧数和时间戳](tools/audit_dataset_media.py)，再结合[清晰度抽检](tools/audit_dataset_focus.py)与逐条回放筛选示范。
 
-红帽在盖子和垫子之间双向搬运。实验中，仅将语言骨干 LoRA rank 从 32 增至 64，视觉、连接器与动作专家维持 32。最后五个共有验证点中，放回任务平均损失从 0.21643 降至 0.21116，取出任务基本不变。每组仅一次训练，尚不能据此判断真机成功率或指令理解能力。
+## SmolVLA · 语言模块 LoRA 对照实验
 
-![各模块 LoRA 秩与全量训练的投影层](media/adapters.svg)
+红帽双任务训练中，模型在两个搬运方向上的表现不同。我固定视觉编码器、连接器和动作专家的 LoRA 秩，将语言模块的秩从 32 提到 64，分别跟踪两个方向的验证损失。
 
-![分任务验证损失](experiments/hat.png)
+![SmolVLA 各模块的 LoRA 秩和全量训练的投影层](media/adapters.svg)
 
-[实验设计与局限](experiments/) · [分模块 LoRA](training/hat_lora.py) · [分任务验证](evaluation/task_loss_metrics.py)
+| 语言模块秩 | 可训练参数 | 盖子 → 垫子 ↓ | 垫子 → 盖子 ↓ |
+| ---: | ---: | ---: | ---: |
+| 32 | 10.28 M | 0.20700 | 0.21643 |
+| 64 | 13.55 M | 0.20704 | **0.21116** |
 
-**机械臂有没有跟上目标？** 在仓库根目录运行 `python evaluation/tracking.py --lag 1`，直接用公开鸭子记录计算六个通道的指令与观测误差。无需模型、GPU 或硬件。[查看计算方法](evaluation/tracking.py)
+按最后五个共同验证点（27,500–37,500 步）取平均，**放回方向的验证损失下降约 2.4%**，取出方向基本持平。
 
-## VLA Studio 工作台
+![红帽两个搬运方向的验证损失曲线](experiments/hat.png)
 
-基于 Hugging Face LeRobot 开发遥操作适配、数据审核和真机执行分析工具。ACT、SmolVLA 和 RTC 来自上游。在线版使用真实录像，支持逐帧、曲线联动和浏览器标注。采集与模型执行需要本地服务。[公开记录说明](docs/PUBLIC_REPLAY.md)
+[实验设计与统计方法](experiments/) · [分模块 LoRA 配置](training/hat_lora.py) · [分任务损失计算](evaluation/task_loss_metrics.py)
 
-[![VLA Studio · 交互回放](showcase/assets/studio-replay.png)](https://zane-yang.github.io/lerobot-so101-teleop/)
+## VLA Studio · 真机执行分析
 
-| 工作区 | 功能 |
+[![VLA Studio 双相机回放与关节轨迹](showcase/assets/studio-replay.png)](https://zane-yang.github.io/lerobot-so101-teleop/)
+
+在[在线工作台](https://zane-yang.github.io/lerobot-so101-teleop/)点击曲线即可定位视频帧。以玩具鸭录像中的底座旋转关节为例，我把执行误差分成两段检查。
+
+| 对比信号 | 指标 | 测量值 |
+| --- | --- | ---: |
+| 插值参考与实际下发目标 | 平均绝对误差（MAE） | 0.172° |
+| 下发目标与下一帧关节反馈 | 均方根误差（RMSE） | 2.644° |
+
+在仓库根目录运行以下命令，即可用公开记录复算六个通道的指标。脚本仅依赖 Python 标准库。
+
+```bash
+python evaluation/tracking.py --lag 1
+```
+
+| [数据审核](showcase/assets/studio-review.png) | [推理分析](showcase/assets/studio-inference.png) |
 | --- | --- |
-| **采集控制台** | global/wrist 双相机、主臂输入、关节步进、快捷录制与追加 episode、关节曲线和设备设置 |
-| **数据审核室** | 图像/曲线联动、任务与质量分开标注、子任务/阶段区间、事件、单帧目标框、裁剪导出规划 |
-| **推理回放室** | 本地模型选择、任务指令、独占推理进程、在线监看、策略目标/发送目标/观测反馈对比 |
+| ![区间、事件与单帧标注](showcase/assets/studio-review.png) | ![策略、指令与实测轨迹对照](showcase/assets/studio-inference.png) |
+| 裁剪片段、划分子任务、标注事件和目标框 | 切换关节、调整观测偏移、逐帧对照动作 |
 
-| 审核与标注 | 推理执行分析 |
-| --- | --- |
-| ![数据审核](showcase/assets/studio-review.png) | ![推理曲线对比](showcase/assets/studio-inference.png) |
+## 本地运行
 
-*审核与推理截图使用上方同一条真实记录；截图不代表总体任务成功率。*
-
-## 启动本地演示
-
-初始演示支持 Linux、Python 3.12。无需机械臂、GPU、模型权重、npm 或云服务。
+Linux · Python 3.12。演示模式内置关节示意、合成回放样例和标注工具。
 
 ```bash
 git clone https://github.com/Zane-Yang/lerobot-so101-teleop.git
@@ -69,53 +75,10 @@ python -m pip install -r requirements-demo.txt
 bash scripts/start_studio.sh
 ```
 
-打开 **http://127.0.0.1:8765**，终端 Ctrl+C 关闭。
-已有环境可用 `SO101_PYTHON=/path/to/python bash scripts/start_studio.sh`。
-首次启动会复制公共配置，并在忽略目录中生成回放样例；不会自动连接设备。
+打开 [localhost:8765](http://127.0.0.1:8765)。接入主从臂、相机或本地策略前，请按[真机集成指南](docs/INTEGRATION.md)核对设备、标定和依赖。软件停控会保留舵机目标与扭矩，不能替代硬件急停。
 
-默认演示支持关节示意控制、数据回放和标注。实际录制/导出、真机、模型推理和 TCP
-仍需兼容的 LeRobot 接口及额外集成。本次是**工程展示版**，没有完成完整的一键硬件
-安装及跨版本适配；具体状态见 [INTEGRATION.md](docs/INTEGRATION.md)。
+[工作台架构](docs/ARCHITECTURE.md) · [遥操作扩展](extensions/teleoperators/) · [训练命令生成](tools/train_policy.py) · [执行信号记录](extensions/rollout/trace.py)
 
-## 数据与训练工具
+本项目基于 [Hugging Face LeRobot](https://github.com/huggingface/lerobot)，沿用上游 ACT、SmolVLA 与 RTC 实现。我的工作集中在遥操作适配、数据审核、分模块微调和真机诊断。仓库提供一条双视角推理记录和汇总验证指标，训练数据与权重保留在本地。
 
-- `tools/audit_dataset_media.py`：检查数据行、时间戳、视频帧和画面异常，源数据只读。
-- `tools/audit_dataset_focus.py`：采样锐度辅助人工判断，不按分数自动删数据。
-- `tools/train_policy.py`：预览 ACT / SmolVLA 动作专家训练命令；只有加 `--execute` 才训练。
-- `extensions/teleoperators/`：键盘、手柄 CLI 遥操作集成源码快照。
-- `extensions/rollout/trace.py`：记录物理单位下的目标、发送指令和反馈，辅助网页分析。
-
-本次公开一条可交互回放和汇总验证指标。训练数据集、模型权重及运行日志保留在本地。
-
-## 早期真实机械臂演示
-
-保留仓库此前已公开的 ACT 抓糖果入盖子视频作为项目起点。
-它不代表新版工作台、双任务策略或语言理解能力的成功率统计。
-
-[![播放早期 SO101 ACT 真机演示](showcase/assets/legacy-video.svg)](media/demo.mp4)
-
-## 文件组织
-
-```text
-vla_workbench/      网页前后端、设备、采集、审核与推理管理
-training/          SmolVLA LoRA
-evaluation/        分任务损失与跟踪误差
-experiments/       对照实验与图表
-showcase/          静态回放适配器、公开单条记录与界面截图
-configs/           公共配置与训练说明
-extensions/        LeRobot 遥操作与追踪集成快照
-tools/             样例生成、数据检查、训练命令预览
-scripts/           启动入口
-docs/              快速开始、架构、集成边界与发布步骤
-tests/             无硬件发布检查
-media/             README 循环动图及早期已公开视频
-```
-
-## 功能边界
-
-网页没有 USB 手柄适配器，手柄代码属于 CLI。默认三维连杆是未标定示意，不输出
-可信 TCP。外部模型与实物映射验证后可集成 TCP；SO101 的五轴运动链不能实现任意
-六维位姿。软件停控保留设备最后目标/扭矩，不等同硬件急停。
-
-感谢 [Hugging Face LeRobot](https://github.com/huggingface/lerobot) 与 ACT、SmolVLA 等
-上游工作。许可证与归属见 [Apache-2.0](LICENSE) 和 [NOTICE](NOTICE)。
+[Apache-2.0](LICENSE) · [NOTICE](NOTICE)

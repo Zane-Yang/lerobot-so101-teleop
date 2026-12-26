@@ -63,7 +63,7 @@ class PublicReplayTests(unittest.TestCase):
         with self.assertRaises(ValueError):build(ROOT)
 
     def test_readme_gif_is_continuous_eleven_seconds_and_loops(self):
-        with Image.open(ROOT/'media/duck-rollout.gif') as gif:
+        with Image.open(ROOT/'media/so101-dual.gif') as gif:
             self.assertEqual(gif.size,(640,240))
             self.assertEqual(gif.info['loop'],0)
             self.assertEqual(gif.n_frames,88)
@@ -71,7 +71,7 @@ class PublicReplayTests(unittest.TestCase):
             for i in range(gif.n_frames):
                 gif.seek(i);duration+=gif.info['duration']
             self.assertEqual(duration,11000)
-        self.assertLess((ROOT/'media/duck-rollout.gif').stat().st_size,5_000_000)
+        self.assertLess((ROOT/'media/so101-dual.gif').stat().st_size,2_500_000)
 
 
 if __name__=='__main__':unittest.main()
